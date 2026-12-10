@@ -246,3 +246,19 @@ unexpected_cfgs = { level = "warn", check-cfg = [
   'cfg(zcash_unstable, values("nu7"))',
   'cfg(live_network_tests)',
 ] }
+
+# Hand-written, not generated: `scripts/generate-workspace.py` does not write this section, so
+# add it again after a sync.
+#
+# The `lrz` backend of `zakura-wallet-lib` is built on the librustzcash NU8 pre-release
+# generation (orchard 0.17.0-pre.0). `zcash_client_backend`, `zcash_client_sqlite` and `pczt`
+# have no crates.io release of that generation, so the five librustzcash crates the facade names
+# come from one revision of zcash/librustzcash `main`. Their own librustzcash dependencies are
+# path dependencies and follow them to that revision. No package of the default Zakura backend
+# matches these entries. Remove this section once librustzcash releases the three crates.
+[patch.crates-io]
+pczt = { git = "https://github.com/zcash/librustzcash", rev = "15e2d9cbcd865dfd14b7b76c5256d70e565afbcc" }
+zcash_client_backend = { git = "https://github.com/zcash/librustzcash", rev = "15e2d9cbcd865dfd14b7b76c5256d70e565afbcc" }
+zcash_client_sqlite = { git = "https://github.com/zcash/librustzcash", rev = "15e2d9cbcd865dfd14b7b76c5256d70e565afbcc" }
+zcash_keys = { git = "https://github.com/zcash/librustzcash", rev = "15e2d9cbcd865dfd14b7b76c5256d70e565afbcc" }
+zcash_primitives = { git = "https://github.com/zcash/librustzcash", rev = "15e2d9cbcd865dfd14b7b76c5256d70e565afbcc" }
