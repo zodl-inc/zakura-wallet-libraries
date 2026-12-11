@@ -7,6 +7,15 @@ and this library adheres to Rust's notion of
 
 ## [Unreleased]
 
+### Changed
+
+- The `lrz` backend is built on the librustzcash NU8 pre-release generation: `orchard`
+  `=0.17.0-pre.0`, `zcash_keys` `=0.18.0-pre.0` and `zcash_primitives` `=0.32.0-pre.0`.
+  `zcash_client_backend`, `zcash_client_sqlite` and `pczt` have no crates.io release of that
+  generation yet, so a consumer of the `lrz` backend takes the five librustzcash crates from
+  one librustzcash revision with `[patch.crates-io]` entries in its own workspace root, as
+  this repository's root manifest does. The Zakura backend is unchanged.
+
 ## [0.1.0-rc9.6] - 2026-10-30
 
 ### Changed
