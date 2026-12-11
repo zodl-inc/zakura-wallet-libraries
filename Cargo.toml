@@ -257,8 +257,8 @@ unexpected_cfgs = { level = "warn", check-cfg = [
 # path dependencies and follow them to that revision. No package of the default Zakura backend
 # matches these entries. Remove this section once librustzcash releases the three crates.
 [patch.crates-io]
-pczt = { git = "https://github.com/zcash/librustzcash", rev = "15e2d9cbcd865dfd14b7b76c5256d70e565afbcc" }
-zcash_client_backend = { git = "https://github.com/zcash/librustzcash", rev = "15e2d9cbcd865dfd14b7b76c5256d70e565afbcc" }
-zcash_client_sqlite = { git = "https://github.com/zcash/librustzcash", rev = "15e2d9cbcd865dfd14b7b76c5256d70e565afbcc" }
-zcash_keys = { git = "https://github.com/zcash/librustzcash", rev = "15e2d9cbcd865dfd14b7b76c5256d70e565afbcc" }
-zcash_primitives = { git = "https://github.com/zcash/librustzcash", rev = "15e2d9cbcd865dfd14b7b76c5256d70e565afbcc" }
+pczt = { git = "https://github.com/zcash/librustzcash", rev = "5cb957bc6fef32b598d94a0736d990c6788935c6" }
+zcash_client_backend = { git = "https://github.com/zcash/librustzcash", rev = "5cb957bc6fef32b598d94a0736d990c6788935c6" }
+zcash_client_sqlite = { git = "https://github.com/zcash/librustzcash", rev = "5cb957bc6fef32b598d94a0736d990c6788935c6" }
+zcash_keys = { git = "https://github.com/zcash/librustzcash", rev = "5cb957bc6fef32b598d94a0736d990c6788935c6" }
+zcash_primitives = { git = "https://github.com/zcash/librustzcash", rev = "5cb957bc6fef32b598d94a0736d990c6788935c6" }
