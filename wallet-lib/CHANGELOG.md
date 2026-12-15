@@ -9,12 +9,32 @@ and this library adheres to Rust's notion of
 
 ### Changed
 
-- The `lrz` backend is built on the librustzcash NU8 pre-release generation: `orchard`
-  `=0.17.0-pre.0`, `zcash_keys` `=0.18.0-pre.1` and `zcash_primitives` `=0.32.0-pre.1`.
-  `zcash_client_backend`, `zcash_client_sqlite` and `pczt` have no crates.io release of that
-  generation yet, so a consumer of the `lrz` backend takes the five librustzcash crates from
-  one librustzcash revision with `[patch.crates-io]` entries in its own workspace root, as
-  this repository's root manifest does. The Zakura backend is unchanged.
+- The `lrz` backend is built on the librustzcash NU8 release generation: `orchard` 0.17,
+  `zcash_keys` 0.18 and `zcash_primitives` 0.32, required with carets on the released
+  versions instead of `=` pins on the pre-releases. `zcash_client_backend`,
+  `zcash_client_sqlite` and `pczt` have no crates.io release of that generation yet, so a
+  consumer of the `lrz` backend takes the five librustzcash crates from one librustzcash
+  revision (`46dd0a78`) with `[patch.crates-io]` entries in its own workspace root, as this
+  repository's root manifest does. The Zakura backend is unchanged.
+- Against the previous `d067be10` revision, the `lrz` backend's re-exported crates change
+  for consumers:
+  - `client_backend` wallet APIs that name a transparent receiver (`InputSource`,
+    `WalletRead`, `TransparentBalances`, `TransactionsInvolvingAddress`,
+    `WalletTransparentOutput`, `TransparentAddressMetadata`, `ProposalError`) take or return
+    `keys::address::TransparentReceiver` instead of `TransparentAddress`, and
+    `TransparentKeyOrigin` has a new `Pq` variant. `WalletTransparentOutput::{txout,
+    recipient_address}` panic for a post-quantum coin; use `coin` and `recipient`.
+  - `client_sqlite` stores an output that pays one of the wallet's post-quantum P2SH
+    receivers, where `put_received_transparent_utxo` refused it before, and counts it in
+    the unshielded balances. It does not select such an output for spending. Opening a
+    wallet database applies the new `pq_transparent_coins` migration.
+  - Decoding a Unified Full Viewing Key of any revision, or a Revision 0 Unified Incoming
+    Viewing Key, that holds an item of typecode `0x04` now succeeds and keeps the item as
+    unknown; it was refused before.
+  - Bech32 and Bech32m decoding of addresses, viewing keys and extended keys refuses an
+    encoding with nonzero or more than 4 trailing padding bits, which was accepted before.
+  - `orchard` 0.17.0 changes its PCZT API against 0.17.0-pre.0: `pczt::Bundle::anchor` is
+    `None` for a deferred anchor and `pczt::Updater::set_anchor` returns a `Result`.
 
 ## [0.1.0-rc9.6] - 2026-10-30
 
