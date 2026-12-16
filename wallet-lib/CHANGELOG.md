@@ -14,8 +14,30 @@ and this library adheres to Rust's notion of
   versions instead of `=` pins on the pre-releases. `zcash_client_backend`,
   `zcash_client_sqlite` and `pczt` have no crates.io release of that generation yet, so a
   consumer of the `lrz` backend takes the five librustzcash crates from one librustzcash
-  revision (`46dd0a78`) with `[patch.crates-io]` entries in its own workspace root, as this
+  revision (`766afb2b`) with `[patch.crates-io]` entries in its own workspace root, as this
   repository's root manifest does. The Zakura backend is unchanged.
+- Against the previous `46dd0a78` revision, the `lrz` backend's re-exported crates change
+  for consumers:
+  - `client_backend`: `WalletRead` requires `get_pq_receiver_for_index` and `WalletWrite`
+    requires `register_pq_spending_key`, and `InputSource` gains
+    `select_spendable_pq_outputs`, which returns no outputs unless a backend overrides it.
+    `AccountBalance::pq_balance` reports post-quantum transparent funds. The wallet now
+    requests the mined history of each watched post-quantum P2SH receiver as a
+    `TransactionsInvolvingAddress` request, whose `lookup_address` gives the address to
+    query lightwalletd with. A wallet can propose transfers to an account's post-quantum
+    receiver and spend post-quantum transparent coins.
+  - `client_sqlite` spends post-quantum transparent coins and reports their history and
+    balances. Opening a wallet database applies the new `pq_address_history`,
+    `pq_spending_keys` and `v_transactions_pq` migrations.
+  - `pczt`: the `unstable-pczt-v3` feature is removed and the PCZT v3 encoding is part of
+    the stable API. `roles::signer::Signer::new` takes the signer's network and refuses an
+    output whose `user_address` is not an address of that network holding the output's
+    receiver.
+  - A Revision 0 unified address, UFVK or UIVK without a Sapling or Orchard item is now
+    refused, also when it holds an item of an unknown typecode, which was counted as
+    shielded before.
+  - `zip321` moves to 0.11.0, which accepts all-uppercase Bech32 and Bech32m recipient
+    addresses.
 - Against the previous `d067be10` revision, the `lrz` backend's re-exported crates change
   for consumers:
   - `client_backend` wallet APIs that name a transparent receiver (`InputSource`,
