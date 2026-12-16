@@ -14,8 +14,14 @@ and this library adheres to Rust's notion of
   versions instead of `=` pins on the pre-releases. `zcash_client_backend`,
   `zcash_client_sqlite` and `pczt` have no crates.io release of that generation yet, so a
   consumer of the `lrz` backend takes the five librustzcash crates from one librustzcash
-  revision (`3479db43`) with `[patch.crates-io]` entries in its own workspace root, as this
+  revision (`794d6269`) with `[patch.crates-io]` entries in its own workspace root, as this
   repository's root manifest does. The Zakura backend is unchanged.
+- Against the previous `3479db43` revision, the `lrz` backend's re-exported crates change
+  for consumers:
+  - `client_backend`: `propose_shielding` takes `&[TransparentReceiver]`.
+    `WalletRead::get_transparent_receivers` also returns watched post-quantum receivers.
+    Proposals are checked against the ZIP 218 action limits, and one that exceeds them is
+    refused with `ProposalError::ShieldedActionLimitExceeded`.
 - Against the previous `46dd0a78` revision, the `lrz` backend's re-exported crates change
   for consumers:
   - `client_backend`: `WalletRead` requires `get_pq_receiver_for_index` and `WalletWrite`
