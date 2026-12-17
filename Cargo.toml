@@ -247,9 +247,6 @@ unexpected_cfgs = { level = "warn", check-cfg = [
   'cfg(live_network_tests)',
 ] }
 
-# Hand-written, not generated: `scripts/generate-workspace.py` does not write this section, so
-# add it again after a sync.
-#
 # The `lrz` backend of `zakura-wallet-lib` resolves the librustzcash releases from crates.io:
 # zcash_client_backend 0.26, zcash_client_sqlite 0.24 and pczt 0.11 have released the NU8
 # generation, so no `[patch.crates-io]` entry is needed here or in a consumer's workspace.

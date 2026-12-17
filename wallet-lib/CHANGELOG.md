@@ -11,18 +11,31 @@ and this library adheres to Rust's notion of
 
 - The `lrz` backend is built on the librustzcash NU8 release generation: `orchard` 0.17,
   `zcash_keys` 0.18 and `zcash_primitives` 0.32, required with carets on the released
-  versions instead of `=` pins on the pre-releases. `zcash_client_backend` 0.26,
-  `zcash_client_sqlite` 0.24 and `pczt` 0.11 now resolve from crates.io as well, so a
-  consumer of the `lrz` backend needs no `[patch.crates-io]` entries. The Zakura backend is
-  unchanged.
-- Against the previous `3479db43` revision, the `lrz` backend's re-exported crates change
-  for consumers:
+  versions. `zcash_client_backend` 0.26, `zcash_client_sqlite` 0.24 and `pczt` 0.11 now
+  resolve from crates.io as well, so a consumer of the `lrz` backend needs no
+  `[patch.crates-io]` entries. The Zakura backend is unchanged.
+- Against `0.1.0-rc9.6`, the `lrz` backend's re-exported crates change for consumers:
+  - `client_backend`: `propose_transfer`, `propose_standard_transfer_to_address`,
+    `propose_send_max_transfer`, `propose_shielding`, `propose_shielding_coinbase` and
+    `shield_transparent_funds` take a `max_transaction_size: MaxTransactionSize` argument,
+    and `ProposalError::TransactionTooLarge` now means a transaction larger than that bound.
+    A call that omits the argument stops compiling; pass `MaxTransactionSize::default()` for
+    the default relay limit of ZIP 273.
+  - `client_backend::proto` is lightwallet-protocol v0.7.0. A struct literal of
+    `compact_formats::CompactTx`, `service::LightdInfo` or `service::GetAddressUtxosReply`
+    stops compiling until it sets the new fields or ends with `..Default::default()`, and an
+    exhaustive `match` on `service::PoolType` must handle `PqTransparent`.
+  - `client_sqlite`: `get_wallet_summary`, `get_transparent_balances` and
+    `get_wallet_snapshot` count a transparent or post-quantum output as spendable only once
+    a payment may spend it, that is, once it has the confirmations that `ConfirmationsPolicy`
+    requires of it for `SpendPurpose::Payment`, whatever `allow_zero_conf_shielding`.
+    Transparent or post-quantum change that lacks only those confirmations is reported in
+    `Balance::change_pending_confirmation`. Nothing fails to compile, but a wallet shows
+    different spendable and pending amounts; check any UI or test that reads them.
   - `client_backend`: `propose_shielding` takes `&[TransparentReceiver]`.
     `WalletRead::get_transparent_receivers` also returns watched post-quantum receivers.
     Proposals are checked against the ZIP 218 action limits, and one that exceeds them is
     refused with `ProposalError::ShieldedActionLimitExceeded`.
-- Against the previous `46dd0a78` revision, the `lrz` backend's re-exported crates change
-  for consumers:
   - `client_backend`: `WalletRead` requires `get_pq_receiver_for_index` and `WalletWrite`
     requires `register_pq_spending_key`, and `InputSource` gains
     `select_spendable_pq_outputs`, which returns no outputs unless a backend overrides it.
@@ -44,8 +57,6 @@ and this library adheres to Rust's notion of
     shielded before.
   - `zip321` moves to 0.11.0, which accepts all-uppercase Bech32 and Bech32m recipient
     addresses.
-- Against the previous `d067be10` revision, the `lrz` backend's re-exported crates change
-  for consumers:
   - `client_backend` wallet APIs that name a transparent receiver (`InputSource`,
     `WalletRead`, `TransparentBalances`, `TransactionsInvolvingAddress`,
     `WalletTransparentOutput`, `TransparentAddressMetadata`, `ProposalError`) take or return
@@ -61,7 +72,7 @@ and this library adheres to Rust's notion of
     unknown; it was refused before.
   - Bech32 and Bech32m decoding of addresses, viewing keys and extended keys refuses an
     encoding with nonzero or more than 4 trailing padding bits, which was accepted before.
-  - `orchard` 0.17.0 changes its PCZT API against 0.17.0-pre.0: `pczt::Bundle::anchor` is
+  - `orchard` 0.17.0 changes its PCZT API: `pczt::Bundle::anchor` is
     `None` for a deferred anchor and `pczt::Updater::set_anchor` returns a `Result`.
 
 ## [0.1.0-rc9.6] - 2026-10-30
