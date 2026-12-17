@@ -30,17 +30,14 @@ name = "zakura_wallet_lib"
 # -- upstream: the librustzcash NU8 pre-release generation --------------------
 #
 # `orchard`, `zcash_keys` and `zcash_primitives` have a crates.io pre-release, required
-# exactly. `zcash_client_backend`, `zcash_client_sqlite` and `pczt` have none yet: their
-# newest crates.io releases (0.25.0, 0.23.0, 0.10.0) are built on orchard 0.16, and
-# librustzcash `main` still carries those version numbers. A build must therefore take all
-# five librustzcash crates from one librustzcash revision with `[patch.crates-io]`, as the
-# workspace root does. Cargo does not apply a dependency's patches, so a consumer repeats
-# them in its own workspace root.
-lrz-client-backend = { package = "zcash_client_backend", version = "0.25.0", default-features = false, optional = true }
-lrz-client-sqlite = { package = "zcash_client_sqlite", version = "0.23.0", default-features = false, optional = true }
+# exactly. `zcash_client_backend`, `zcash_client_sqlite` and `pczt` are taken from their
+# crates.io releases, which carry the same NU8 generation. A consumer that builds this
+# backend needs no `[patch.crates-io]` entry for them.
+lrz-client-backend = { package = "zcash_client_backend", version = "0.26", default-features = false, optional = true }
+lrz-client-sqlite = { package = "zcash_client_sqlite", version = "0.24", default-features = false, optional = true }
 lrz-keys = { package = "zcash_keys", version = "0.18", default-features = false, optional = true }
 lrz-orchard = { package = "orchard", version = "0.17", optional = true }
-lrz-pczt = { package = "pczt", version = "0.10.0", optional = true }
+lrz-pczt = { package = "pczt", version = "0.11", optional = true }
 lrz-primitives = { package = "zcash_primitives", version = "0.32", default-features = false, optional = true }
 
 # -- Zakura: the default stack, under the upstream names consumers expect ----

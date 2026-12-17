@@ -11,11 +11,10 @@ and this library adheres to Rust's notion of
 
 - The `lrz` backend is built on the librustzcash NU8 release generation: `orchard` 0.17,
   `zcash_keys` 0.18 and `zcash_primitives` 0.32, required with carets on the released
-  versions instead of `=` pins on the pre-releases. `zcash_client_backend`,
-  `zcash_client_sqlite` and `pczt` have no crates.io release of that generation yet, so a
-  consumer of the `lrz` backend takes the five librustzcash crates from one librustzcash
-  revision (`794d6269`) with `[patch.crates-io]` entries in its own workspace root, as this
-  repository's root manifest does. The Zakura backend is unchanged.
+  versions instead of `=` pins on the pre-releases. `zcash_client_backend` 0.26,
+  `zcash_client_sqlite` 0.24 and `pczt` 0.11 now resolve from crates.io as well, so a
+  consumer of the `lrz` backend needs no `[patch.crates-io]` entries. The Zakura backend is
+  unchanged.
 - Against the previous `3479db43` revision, the `lrz` backend's re-exported crates change
   for consumers:
   - `client_backend`: `propose_shielding` takes `&[TransparentReceiver]`.
