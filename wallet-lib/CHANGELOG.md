@@ -7,6 +7,74 @@ and this library adheres to Rust's notion of
 
 ## [Unreleased]
 
+### Changed
+
+- The `lrz` backend is built on the librustzcash NU8 release generation: `orchard` 0.17,
+  `zcash_keys` 0.18 and `zcash_primitives` 0.32, required with carets on the released
+  versions. `zcash_client_backend` 0.26, `zcash_client_sqlite` 0.24 and `pczt` 0.11 now
+  resolve from crates.io as well, so a consumer of the `lrz` backend needs no
+  `[patch.crates-io]` entries. The Zakura backend is unchanged.
+- Against `0.1.0-rc9.6`, the `lrz` backend's re-exported crates change for consumers:
+  - `client_backend`: `propose_transfer`, `propose_standard_transfer_to_address`,
+    `propose_send_max_transfer`, `propose_shielding`, `propose_shielding_coinbase` and
+    `shield_transparent_funds` take a `max_transaction_size: MaxTransactionSize` argument,
+    and `ProposalError::TransactionTooLarge` now means a transaction larger than that bound.
+    A call that omits the argument stops compiling; pass `MaxTransactionSize::default()` for
+    the default relay limit of ZIP 273.
+  - `client_backend::proto` is lightwallet-protocol v0.7.0. A struct literal of
+    `compact_formats::CompactTx`, `service::LightdInfo` or `service::GetAddressUtxosReply`
+    stops compiling until it sets the new fields or ends with `..Default::default()`, and an
+    exhaustive `match` on `service::PoolType` must handle `PqTransparent`.
+  - `client_sqlite`: `get_wallet_summary`, `get_transparent_balances` and
+    `get_wallet_snapshot` count a transparent or post-quantum output as spendable only once
+    a payment may spend it, that is, once it has the confirmations that `ConfirmationsPolicy`
+    requires of it for `SpendPurpose::Payment`, whatever `allow_zero_conf_shielding`.
+    Transparent or post-quantum change that lacks only those confirmations is reported in
+    `Balance::change_pending_confirmation`. Nothing fails to compile, but a wallet shows
+    different spendable and pending amounts; check any UI or test that reads them.
+  - `client_backend`: `propose_shielding` takes `&[TransparentReceiver]`.
+    `WalletRead::get_transparent_receivers` also returns watched post-quantum receivers.
+    Proposals are checked against the ZIP 218 action limits, and one that exceeds them is
+    refused with `ProposalError::ShieldedActionLimitExceeded`.
+  - `client_backend`: `WalletRead` requires `get_pq_receiver_for_index` and `WalletWrite`
+    requires `register_pq_spending_key`, and `InputSource` gains
+    `select_spendable_pq_outputs`, which returns no outputs unless a backend overrides it.
+    `AccountBalance::pq_balance` reports post-quantum transparent funds. The wallet now
+    requests the mined history of each watched post-quantum P2SH receiver as a
+    `TransactionsInvolvingAddress` request, whose `lookup_address` gives the address to
+    query lightwalletd with. A wallet can propose transfers to an account's post-quantum
+    receiver and spend post-quantum transparent coins.
+  - `client_sqlite` spends post-quantum transparent coins and reports their history and
+    balances. Opening a wallet database applies the new `pq_address_history`,
+    `pq_spending_keys` and `v_transactions_pq` migrations.
+  - `pczt`: the `unstable-pczt-v3` feature is removed and the PCZT v3 encoding is part of
+    the stable API. `roles::signer::Signer::new` takes the signer's network and refuses an
+    output whose `user_address` is not an address of that network holding the output's
+    receiver. The Signer also verifies the note commitment of an output whose `user_address`
+    is set.
+  - A Revision 0 unified address, UFVK or UIVK without a Sapling or Orchard item is now
+    refused, also when it holds an item of an unknown typecode, which was counted as
+    shielded before.
+  - `zip321` moves to 0.11.0, which accepts all-uppercase Bech32 and Bech32m recipient
+    addresses.
+  - `client_backend` wallet APIs that name a transparent receiver (`InputSource`,
+    `WalletRead`, `TransparentBalances`, `TransactionsInvolvingAddress`,
+    `WalletTransparentOutput`, `TransparentAddressMetadata`, `ProposalError`) take or return
+    `keys::address::TransparentReceiver` instead of `TransparentAddress`, and
+    `TransparentKeyOrigin` has a new `Pq` variant. `WalletTransparentOutput::{txout,
+    recipient_address}` panic for a post-quantum coin; use `coin` and `recipient`.
+  - `client_sqlite` stores an output that pays one of the wallet's post-quantum P2SH
+    receivers, where `put_received_transparent_utxo` refused it before, and counts it in
+    the unshielded balances. It does not select such an output for spending. Opening a
+    wallet database applies the new `pq_transparent_coins` migration.
+  - Decoding a Unified Full Viewing Key of any revision, or a Revision 0 Unified Incoming
+    Viewing Key, that holds an item of typecode `0x04` now succeeds and keeps the item as
+    unknown; it was refused before.
+  - Bech32 and Bech32m decoding of addresses, viewing keys and extended keys refuses an
+    encoding with nonzero or more than 4 trailing padding bits, which was accepted before.
+  - `orchard` 0.17.0 changes its PCZT API: `pczt::Bundle::anchor` is
+    `None` for a deferred anchor and `pczt::Updater::set_anchor` returns a `Result`.
+
 ## [0.1.0-rc9.6] - 2026-10-30
 
 ### Changed
