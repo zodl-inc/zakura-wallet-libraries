@@ -246,3 +246,7 @@ unexpected_cfgs = { level = "warn", check-cfg = [
   'cfg(zcash_unstable, values("nu7"))',
   'cfg(live_network_tests)',
 ] }
+
+# The `lrz` backend of `zakura-wallet-lib` resolves the librustzcash releases from crates.io:
+# zcash_client_backend 0.26, zcash_client_sqlite 0.24 and pczt 0.11 have released the NU8
+# generation, so no `[patch.crates-io]` entry is needed here or in a consumer's workspace.
