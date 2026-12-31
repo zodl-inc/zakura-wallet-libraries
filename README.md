@@ -145,7 +145,7 @@ dependency, so this is who copies them to their own workspace root:
 | --- | --- |
 | A crate that offers both backends as features of its own | Needed, also to build only one backend. Its lock file covers all its features, and does not resolve with two versions of `rusqlite` |
 | An application that uses `zakura-wallet-lib` with `zakura` alone, itself or through another crate | None of the five |
-| An application that uses it with `lrz` alone, itself or through another crate | Optional. Without them it builds with the crates on crates.io and `rusqlite` 0.37, with them it gets the tested revision and 0.42 |
+| An application that uses it with `lrz` alone, itself or through another crate | Optional. Without them it builds with the crates on crates.io and `rusqlite` 0.37, whose bundled SQLite 3.50.2 lacks the fix for RUSTSEC-2026-0459. With them it gets the tested revision, `rusqlite` 0.42 and SQLite 3.54.1, which has the fix |
 
 A workspace that copies the entries adds one with the same revision for every
 other librustzcash crate that it names itself. Otherwise the build has two copies
@@ -214,6 +214,20 @@ connection when another dependency links a second provider and the application h
 installed none. If `tonic` has both, it takes `ring`. With `tor-custom-provider`
 the application installs its provider before any TLS connection. The features of
 the same names in librustzcash choose only the provider of the Tor client.
+
+This choice has two limits:
+
+- **Applications that do their own TLS.** With `tor` or `tor-ring`, `tonic` refuses
+  an `https://` address that has no TLS settings of `tonic`. This affects an
+  application that passes `tonic` a connector which already does TLS, and does not
+  enable `lightwalletd-tonic-tls-webpki-roots`, which has the same effect. Such an
+  application gives `tonic` an `http://` address and sets the `https` address with
+  `Endpoint::origin`, or it enables `tor-custom-provider` and installs a provider.
+- **Other TLS clients.** The features do not choose the provider of any other
+  `rustls` client of the application, for example `hyper-rustls`. Such a client
+  still panics when a dependency links a second provider and the application has
+  installed none. An application with such a client installs a provider when it
+  starts, or enables `tor-ring` instead of `tor` when its other crates link `ring`.
 
 ## Working on the fork
 

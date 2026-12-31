@@ -102,13 +102,18 @@ and this library adheres to Rust's notion of
     recipient_address}` panic for a post-quantum coin; use `coin` and `recipient`.
   - `client_sqlite` stores an output that pays one of the wallet's post-quantum P2SH
     receivers, where `put_received_transparent_utxo` refused it before, and counts it in
-    the unshielded balances. It does not select such an output for spending. Opening a
-    wallet database applies the new `pq_transparent_coins` migration.
+    the unshielded balances. It selects such an output only for a version 7 transaction, for
+    an account with a spending key, once the public key of the receiver is registered, for
+    example with `WalletWrite::register_pq_spending_key`. Opening a wallet database applies
+    the new `pq_external_addresses` and `pq_transparent_coins` migrations, which store the
+    receivers and the outputs. `pq_spending_keys`, named above, stores the public keys.
   - In the revision above, a Revision 2 Unified Full Viewing Key that holds a post-quantum item
     (typecode `0x04`) now decodes, and `keys` derives its incoming viewing key and addresses.
-    A Revision 0 key with such an item is still refused, and `client_sqlite` refuses to import
-    an account with one. The published `zcash_address` 0.15 instead decodes a key of any
-    revision with such an item, and keeps the item as an unknown one.
+    A Revision 0 full or incoming viewing key with such an item is refused, and `client_sqlite`
+    refuses to import an account with a full viewing key that holds one. The published
+    `zcash_address` 0.15 instead decodes these keys and keeps the item as an unknown one. Only
+    in a Revision 2 incoming viewing key does it read the item, as a list of post-quantum
+    receivers.
   - In the revision above, `keys::UnifiedFullViewingKey::to_unified_incoming_viewing_key`
     returns a `Result`. It fails for a key with a post-quantum item that the crate cannot
     interpret.

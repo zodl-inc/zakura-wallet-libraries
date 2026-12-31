@@ -256,12 +256,23 @@ sync-decryptor = [
 ## selects the one of `tonic`, for direct TLS connections to `lightwalletd`. Otherwise
 ## `rustls` panics on such a connection when another dependency links a second provider and
 ## the application has installed none.
+##
+## With this feature, `tor-ring` or `tor-aws-lc-rs`, `tonic` refuses an `https://` address
+## that has no TLS settings of `tonic`. An application whose own connector already does TLS
+## gives `tonic` an `http://` address and sets the `https` address with `Endpoint::origin`,
+## or it enables `tor-custom-provider` and installs a provider.
+##
+## No feature chooses the provider of another `rustls` client of the application, for example
+## `hyper-rustls`. Such a client still panics when a dependency links a second provider and
+## the application has installed none. The application installs a provider when it starts, or
+## enables `tor-ring` instead of this feature when its other crates link `ring`.
 tor = ["tor-aws-lc-rs"]
 
 ## Exposes the Tor client of the `tor` feature, with the `ring` provider of `rustls` as the
 ## provider that `tor::Client::create` installs when the application has not installed one.
 ## This provider offers no post-quantum key exchange. If `tor-aws-lc-rs` (which `tor`
 ## enables) is also enabled, `tor::Client::create` installs the `aws-lc-rs` provider instead.
+## The limits for `tonic` and for other TLS clients in the comment on `tor` apply here too.
 tor-ring = ["tor-custom-provider", "tokio-rustls?/ring", "tonic?/tls-ring"]
 
 ## Exposes the Tor client of the `tor` feature, with the `aws-lc-rs` provider of `rustls` as
