@@ -29,13 +29,9 @@ name = "zakura_wallet_lib"
 
 # -- upstream: the librustzcash NU8 generation --------------------------------
 #
-# Each crate is required with a caret on its crates.io release of this generation. A consumer
-# without `[patch.crates-io]` entries gets those releases, with `rusqlite` 0.37. This
-# repository builds and tests the librustzcash revision in the entries at the end of the root
-# `Cargo.toml`, with `rusqlite` 0.42. A consumer that wants that revision copies the five
-# entries to its own workspace root, and adds one with the same revision for every other
-# librustzcash crate it names itself, such as `zcash_protocol`. Otherwise the build has two
-# copies of that crate.
+# Each crate is required with a caret on its crates.io release of this generation, which needs
+# `rusqlite` 0.37. The root manifest patches them to a revision that uses 0.42. "Selecting a
+# backend" in the README of the repository says which consumers copy those entries.
 lrz-client-backend = { package = "zcash_client_backend", version = "0.26", default-features = false, optional = true }
 lrz-client-sqlite = { package = "zcash_client_sqlite", version = "0.24", default-features = false, optional = true }
 lrz-keys = { package = "zcash_keys", version = "0.18", default-features = false, optional = true }

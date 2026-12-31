@@ -80,11 +80,11 @@ vendored crates inherit these through `workspace = true`. The small source
 patches in this repository expose NU7 through the wallet APIs and remove the
 obsolete ZIP 233 feature that Common no longer provides.
 
-The Zakura crates need no `[patch.crates-io]` entry. Package names differ
-from their upstream originals, so consumers declare these crates directly and
-every edge is explicit — the same reasoning `libraries` documents. The generated
-entries at the end of the root `Cargo.toml` are only for the `lrz` backend of
-`zakura-wallet-lib`; see [Selecting a backend](#selecting-a-backend).
+Taken from crates.io, the Zakura crates need no `[patch.crates-io]` entry. Package
+names differ from their upstream originals, so consumers declare these crates
+directly and every edge is explicit — the same reasoning `libraries` documents.
+The generated entries at the end of the root `Cargo.toml` are only for the `lrz`
+backend of `zakura-wallet-lib`; see [Selecting a backend](#selecting-a-backend).
 
 ## Wallet integration
 
@@ -135,24 +135,43 @@ family needs its own named feature rather than being the implicit
 `not(zakura)` case. Because `zakura` is the default, selecting `lrz` requires
 `default-features = false`. Enabling both, or neither, is a compile error.
 
-The default `zakura` backend needs no `[patch.crates-io]` entry. The `lrz`
-backend builds in two ways:
+This repository tests the `lrz` backend with one librustzcash revision and
+`rusqlite` 0.42. The librustzcash crates on crates.io still need `rusqlite` 0.37,
+and a build can link only one SQLite. The five `[patch.crates-io]` entries at the
+end of the root `Cargo.toml` select the revision. Cargo ignores the entries of a
+dependency, so this is who copies them to their own workspace root:
 
-- Without entries, it uses the librustzcash crates published on crates.io and
-  `rusqlite` 0.37.
-- To use the librustzcash revision that this repository tests, with `rusqlite`
-  0.42, copy the five `[patch.crates-io]` entries at the end of the root
-  `Cargo.toml` to your own workspace root: `pczt`, `zcash_client_backend`,
-  `zcash_client_sqlite`, `zcash_keys` and `zcash_primitives`. Cargo ignores the
-  entries of a dependency. Add an entry with the same revision for every other
-  librustzcash crate that your workspace names itself, or the build has two
-  copies of it, whose types differ. For example, an application with its own
-  network type names `zcash_protocol`, because it implements
-  `zcash_protocol::zip315::Parameters`, which only this revision has.
+| Workspace | Entries |
+| --- | --- |
+| A crate that offers both backends as features of its own | Needed, also to build only one backend. Its lock file covers all its features, and does not resolve with two versions of `rusqlite` |
+| An application that uses `zakura-wallet-lib` with `zakura` alone, itself or through another crate | None of the five |
+| An application that uses it with `lrz` alone, itself or through another crate | Optional. Without them it builds with the crates on crates.io and `rusqlite` 0.37, with them it gets the tested revision and 0.42 |
 
-A build can link only one SQLite, so an application that uses `rusqlite` itself
-needs the version of its backend, which is 0.42 for `zakura`. The entries can go once librustzcash releases
-these crates with `rusqlite` 0.42.
+A workspace that copies the entries adds one with the same revision for every
+other librustzcash crate that it names itself. Otherwise the build has two copies
+of that crate, whose types differ. For example, an application with its own
+network type names `zcash_protocol`, because it implements
+`zcash_protocol::zip315::Parameters`, which only this revision has.
+
+A second kind of entry concerns a workspace that takes `zakura-wallet-lib` from
+Git, with either backend. The facade takes `zakura-client-backend`,
+`zakura-client-sqlite` and `zakura-pczt` by path, so they come from the same
+commit. If the workspace also names a crate of this repository itself, by version,
+Cargo takes that one from crates.io: a second copy, or a build that does not
+resolve because of two versions of `rusqlite`. Add an entry with the commit of the
+facade for each crate of this repository that the workspace names:
+
+```toml
+[patch.crates-io]
+zakura-client-sqlite = { git = "<this repository>", rev = "<commit of zakura-wallet-lib>" }
+```
+
+A new version of `zakura-wallet-lib` that requires the Zakura crates released with
+it cannot be packaged for crates.io until librustzcash releases its crates with
+`rusqlite` 0.42: Cargo leaves the entries out of a package, and both versions of
+`rusqlite` meet. With older Zakura versions `cargo package` still passes, but the
+package then uses those published crates. After the librustzcash release the
+entries can go.
 
 `scripts/verify-wallet-lib-modes.sh` builds it each way and fails if a crate from
 the other family appears, if disabled packages leak into an external

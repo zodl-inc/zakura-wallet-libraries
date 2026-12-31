@@ -13,18 +13,11 @@ and this library adheres to Rust's notion of
   `zcash_keys` 0.18, `zcash_primitives` 0.32, `zcash_client_backend` 0.26,
   `zcash_client_sqlite` 0.24 and `pczt` 0.11, required with carets.
 - This repository builds and tests the `lrz` backend with the librustzcash revision `c10877be`
-  and `rusqlite` 0.42. Without `[patch.crates-io]` entries, a consumer of the `lrz` backend
-  still builds with the librustzcash crates published on crates.io and `rusqlite` 0.37. To use
-  the revision, copy the five entries of this repository's root manifest (`pczt`,
-  `zcash_client_backend`, `zcash_client_sqlite`, `zcash_keys` and `zcash_primitives`) to your
-  own workspace root, and add an entry with the same revision for every other librustzcash
-  crate that your workspace names itself. Otherwise the build has two copies of that crate. For
-  example, an application with its own network type names `zcash_protocol`, because the trait
-  `zcash_protocol::zip315::Parameters` exists only in the revision. Remove the entries once
-  librustzcash releases these crates with `rusqlite` 0.42.
-- The default Zakura backend moves to `rusqlite` 0.42 and to `arti-client` 0.49, and needs no
-  `[patch.crates-io]` entry. An application that uses `rusqlite` itself moves to 0.42 too,
-  because a build can link only one SQLite.
+  and `rusqlite` 0.42, through five `[patch.crates-io]` entries in its root manifest. A crate
+  that offers both backends copies them, also to build only one. "Selecting a backend" in the
+  README of the repository says who else needs them.
+- The default Zakura backend moves to `rusqlite` 0.42 and to `arti-client` 0.49. An application
+  that uses `rusqlite` itself moves to 0.42 too, because a build can link only one SQLite.
 - The `tor` feature of the Zakura backend's `zakura-client-backend` uses the `aws-lc-rs`
   provider of `rustls` instead of `ring`, also for direct TLS connections to lightwalletd.
   Enable `tor-ring` instead to keep `ring`, or `tor-custom-provider` to install another one.
@@ -111,10 +104,14 @@ and this library adheres to Rust's notion of
     receivers, where `put_received_transparent_utxo` refused it before, and counts it in
     the unshielded balances. It does not select such an output for spending. Opening a
     wallet database applies the new `pq_transparent_coins` migration.
-  - A Revision 2 Unified Full Viewing Key that holds a post-quantum item (typecode `0x04`)
-    now decodes, and `keys` derives its incoming viewing key and addresses. A Revision 0 key
-    with such an item is still refused, and `client_sqlite` refuses to import an account
-    with one.
+  - In the revision above, a Revision 2 Unified Full Viewing Key that holds a post-quantum item
+    (typecode `0x04`) now decodes, and `keys` derives its incoming viewing key and addresses.
+    A Revision 0 key with such an item is still refused, and `client_sqlite` refuses to import
+    an account with one. The published `zcash_address` 0.15 instead decodes a key of any
+    revision with such an item, and keeps the item as an unknown one.
+  - In the revision above, `keys::UnifiedFullViewingKey::to_unified_incoming_viewing_key`
+    returns a `Result`. It fails for a key with a post-quantum item that the crate cannot
+    interpret.
   - Bech32 and Bech32m decoding of addresses, viewing keys and extended keys refuses an
     encoding with nonzero or more than 4 trailing padding bits, which was accepted before.
   - `orchard` 0.17.0 changes its PCZT API: `pczt::Bundle::anchor` is

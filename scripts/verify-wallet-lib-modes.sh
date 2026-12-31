@@ -134,6 +134,66 @@ edition = "2021"
     )
 PY
 
+# A crate that offers both backends as features of its own, like zcash_voting. Its lockfile
+# covers both, so it resolves only with the patch entries of the root manifest.
+python3 <<'PY'
+import os
+import tomllib
+from pathlib import Path
+
+repo_root = Path(os.environ["WALLET_LIB_REPO_ROOT"])
+patches = tomllib.loads((repo_root / "Cargo.toml").read_text())["patch"]["crates-io"]
+entries = "".join(
+    f'{crate} = {{ git = "{source["git"]}", rev = "{source["rev"]}" }}\n'
+    for crate, source in patches.items()
+)
+
+consumer = Path(os.environ["WALLET_LIB_PROBE_ROOT"]) / "both"
+(consumer / "src").mkdir(parents=True)
+(consumer / "Cargo.toml").write_text(
+    f"""\
+[package]
+name = "both-wallet-lib-probe"
+version = "0.0.0"
+edition = "2021"
+
+[features]
+lrz = ["zakura-wallet-lib/lrz"]
+zakura = ["zakura-wallet-lib/zakura"]
+
+[dependencies]
+zakura-wallet-lib = {{ path = "{repo_root / "wallet-lib"}", default-features = false }}
+
+[patch.crates-io]
+{entries}"""
+)
+(consumer / "src" / "main.rs").write_text(
+    'fn main() { println!("{}", zakura_wallet_lib::BACKEND); }\n'
+)
+PY
+cargo generate-lockfile --manifest-path "$probe_root/both/Cargo.toml"
+
+python3 - "$repo_root/Cargo.toml" "$probe_root/both/Cargo.lock" <<'PY'
+import sys
+import tomllib
+from pathlib import Path
+
+manifest, lockfile = (tomllib.loads(Path(path).read_text()) for path in sys.argv[1:])
+problems = []
+for crate, source in manifest["patch"]["crates-io"].items():
+    found = [package.get("source", "") for package in lockfile["package"] if package["name"] == crate]
+    if len(found) != 1 or not found[0].endswith("#" + source["rev"]):
+        problems.append(f"{crate}: expected once, from {source['rev']}, found {found}")
+sqlite = [package["version"] for package in lockfile["package"] if package["name"] == "rusqlite"]
+if len(sqlite) != 1:
+    problems.append(f"rusqlite: expected one version, found {sqlite}")
+if problems:
+    print("a consumer that offers both backends resolved wrongly:", file=sys.stderr)
+    for problem in problems:
+        print(f"  {problem}", file=sys.stderr)
+    raise SystemExit(1)
+PY
+
 for consumer in lrz zakura zakura-default; do
   cargo metadata --manifest-path "$probe_root/$consumer/Cargo.toml" \
     --format-version 1 > "$probe_root/$consumer/metadata.json"
@@ -218,6 +278,9 @@ PY
 [[ "$(cargo run --quiet --manifest-path "$probe_root/lrz/Cargo.toml")" == "lrz" ]]
 [[ "$(cargo run --quiet --manifest-path "$probe_root/zakura/Cargo.toml")" == "zakura" ]]
 [[ "$(cargo run --quiet --manifest-path "$probe_root/zakura-default/Cargo.toml")" == "zakura" ]]
+for backend in lrz zakura; do
+  [[ "$(cargo run --quiet --manifest-path "$probe_root/both/Cargo.toml" --features "$backend" --locked)" == "$backend" ]]
+done
 
 # Neither backend selected must fail loudly rather than build an empty facade.
 if cargo check --manifest-path "$repo_root/Cargo.toml" \
@@ -317,4 +380,5 @@ cargo +1.97 check --manifest-path "$consumer/Cargo.toml" --locked
 
 echo "verified: Zakura is the clean default, each explicit backend resolves"
 echo "to exactly one stack, a fresh Rust 1.97 consumer resolves compatible Common packages, and"
-echo "neither no-backend nor both-backends compiles"
+echo "neither no-backend nor both-backends compiles. A crate that offers both backends"
+echo "resolves with the patch entries and builds each"
