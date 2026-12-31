@@ -123,6 +123,13 @@ arti-client = "0.49"
 fs-mistrust = "0.16"
 tor-rtcompat = "0.49"
 
+# Workspace dependencies that the pinned upstream release does not have. The generator
+# refuses an entry that upstream gains, so that a sync moves it to `[versions]`.
+[additions]
+# 0.23.48 is the first release whose `aws-lc-rs` provider offers `X25519MLKEM768` first
+# regardless of features. The Tor client relies on that order.
+rustls = { version = "0.23.48", default-features = false, features = ["std"] }
+
 # Wallet-owned packages must never import the Zakura node or wallet-pir,
 # including optional, development, build and target-specific dependencies.
 [dependency_boundary]

@@ -204,6 +204,9 @@ zip32 = { version = "0.2", default-features = false }
 # ZeWIF wallet interchange
 zewif = "1.0.0-rc.3"
 
+# Not in the upstream workspace
+rustls = { version = "0.23.48", default-features = false, features = ["std"] }
+
 [workspace.metadata.release]
 consolidate-commits = false
 pre-release-commit-message = "{{crate_name}} {{version}}"

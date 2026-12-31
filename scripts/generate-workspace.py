@@ -24,6 +24,9 @@ Four rules are applied to `[workspace.dependencies]`:
    configured version. An entry is a version, or a table with a `version` and
    the `features` to add to those of upstream.
 
+The dependencies in `[additions]`, which upstream does not have, are written after
+these. One that upstream has is refused: it belongs in `[versions]`.
+
 `workspace.package.repository` is rewritten to this repository so published
 crates do not advertise the upstream librustzcash URL, and
 `workspace.package.rust-version` is set to the Zakura release family's MSRV.
@@ -31,6 +34,7 @@ crates do not advertise the upstream librustzcash URL, and
 
 from __future__ import annotations
 
+import json
 import re
 import sys
 import tomllib
@@ -76,6 +80,14 @@ def add_features(fields: dict[str, str], features: list[str]) -> None:
     fields["features"] = "[" + ", ".join(f'"{feature}"' for feature in merged) + "]"
 
 
+def render_addition(requirement: str | dict[str, object]) -> str:
+    """Write a requirement of `[additions]` as TOML. Its strings, booleans and lists of
+    strings are the same in JSON."""
+    if isinstance(requirement, str):
+        return json.dumps(requirement)
+    return render({key: json.dumps(value) for key, value in requirement.items()})
+
+
 def main(argv: list[str]) -> int:
     if len(argv) != 2:
         print(__doc__.strip(), file=sys.stderr)
@@ -99,6 +111,7 @@ def main(argv: list[str]) -> int:
 
     rewire = manifest["rewire"]
     versions = manifest.get("versions", {})
+    additions = manifest.get("additions", {})
     layout = manifest["layout"]
     vendored_directory = layout["vendored_directory"]
 
@@ -181,7 +194,23 @@ def main(argv: list[str]) -> int:
     start = text.index(heading)
     end = text.find("\n[", start + len(heading))
     end = len(text) if end == -1 else end
-    text = text[:start] + DEPENDENCY.sub(rewrite, text[start:end]) + text[end:]
+    dependencies = text[start:end]
+    present = {match.group("key") for match in DEPENDENCY.finditer(dependencies)}
+    if duplicates := sorted(additions.keys() & present):
+        print(
+            "upstream already has these [additions], move them to [versions]: "
+            + ", ".join(duplicates),
+            file=sys.stderr,
+        )
+        return 1
+    dependencies = DEPENDENCY.sub(rewrite, dependencies)
+    if additions:
+        dependencies = dependencies.rstrip("\n") + "\n\n# Not in the upstream workspace\n"
+        dependencies += "".join(
+            f"{key} = {render_addition(requirement)}\n"
+            for key, requirement in additions.items()
+        )
+    text = text[:start] + dependencies + text[end:]
 
     (repo_root / "Cargo.toml").write_text(BANNER + "\n" + text)
     return 0

@@ -176,6 +176,19 @@ pczt = { version = "0.1.0-rc9", package = "zakura-pczt" }
 The crypto stack comes from crates.io as `zakura-*`; do not also declare the
 upstream crates.
 
+The features of `zakura-client-backend` for its Tor client choose the provider of
+`rustls` that `tor::Client::create` installs if the application has installed none:
+
+| Feature | Provider |
+| --- | --- |
+| `tor` | `aws-lc-rs`, which offers the hybrid post-quantum key exchange `X25519MLKEM768` first. The same as `tor-aws-lc-rs` |
+| `tor-ring` | `ring`, which has no post-quantum key exchange |
+| `tor-custom-provider` | None. The application installs one first, otherwise `create` returns `Error::MissingCryptoProvider` |
+
+A provider that the application installed first is always used. Each feature links
+only the provider it names. If `tor` and `tor-ring` are both enabled, both are
+linked and `create` installs `aws-lc-rs`.
+
 ## Working on the fork
 
 `librustzcash/` is ours to change. Edit the files, commit, done — there is no

@@ -1,5 +1,7 @@
 """The root manifest is generated from the upstream one and the rules in manifests/sources.toml."""
+import contextlib
 import importlib.util
+import io
 from pathlib import Path
 import tempfile
 import tomllib
@@ -36,20 +38,29 @@ other = { version = "1", features = ["std"] }
 """
 
 
-def generate(sources, upstream):
-    """Run the generator on a repository that has only these two files."""
+def run_generator(sources, upstream):
+    """Run the generator on a repository that has only these two files.
+
+    Returns its status and the manifest, or None if it wrote none.
+    """
     with tempfile.TemporaryDirectory() as directory:
         root = Path(directory)
         for path, text in ((SOURCES, sources), (UPSTREAM, upstream)):
             (root / path).parent.mkdir(parents=True, exist_ok=True)
             (root / path).write_text(text)
         status = generate_workspace.main(["generate-workspace.py", str(root)])
-        assert status == 0, f"the generator failed with status {status}"
-        return (root / "Cargo.toml").read_text()
+        output = root / "Cargo.toml"
+        return status, output.read_text() if output.exists() else None
 
 
-def dependencies(versions):
-    manifest = generate(LAYOUT + versions, UPSTREAM_MANIFEST)
+def generate(sources, upstream):
+    status, manifest = run_generator(sources, upstream)
+    assert status == 0, f"the generator failed with status {status}"
+    return manifest
+
+
+def dependencies(rules, upstream=UPSTREAM_MANIFEST):
+    manifest = generate(LAYOUT + rules, upstream)
     return tomllib.loads(manifest)["workspace"]["dependencies"]
 
 
@@ -78,9 +89,44 @@ class VersionTests(unittest.TestCase):
         self.assertEqual(found["other"], {"version": "1", "features": ["std"]})
 
 
+class AdditionTests(unittest.TestCase):
+    ADDITIONS = """\
+[additions]
+tls = { version = "0.23.48", default-features = false, features = ["std"] }
+simple = "2"
+"""
+
+    def test_an_addition_is_written_with_all_its_fields(self):
+        found = dependencies(self.ADDITIONS)
+        self.assertEqual(found["tls"], {"version": "0.23.48", "default-features": False, "features": ["std"]})
+        self.assertEqual(found["simple"], "2")
+
+    def test_an_addition_keeps_the_sections_after_the_dependencies(self):
+        upstream = UPSTREAM_MANIFEST + "\n[profile.release]\nlto = true\n"
+        manifest = tomllib.loads(generate(LAYOUT + self.ADDITIONS, upstream))
+        self.assertEqual(manifest["profile"], {"release": {"lto": True}})
+        self.assertIn("tls", manifest["workspace"]["dependencies"])
+
+    def test_an_addition_that_upstream_has_is_refused(self):
+        errors = io.StringIO()
+        with contextlib.redirect_stderr(errors):
+            status, manifest = run_generator(LAYOUT + '[additions]\nplain = "0.2"\n', UPSTREAM_MANIFEST)
+        self.assertEqual((status, manifest), (1, None))
+        self.assertIn("plain", errors.getvalue())
+
+
 class RootManifestTests(unittest.TestCase):
     def test_the_root_manifest_is_the_generated_one_plus_the_patches(self):
         generated = generate((ROOT / SOURCES).read_text(), (ROOT / UPSTREAM).read_text())
         root = (ROOT / "Cargo.toml").read_text()
         self.assertTrue(root.startswith(generated), "run scripts/generate-workspace.py and restore the patches")
         self.assertEqual(set(tomllib.loads(root[len(generated):])), {"patch"}, "restore the hand-written patches")
+
+    def test_the_tor_client_requires_the_first_rustls_that_prefers_hybrid_key_exchange(self):
+        # Before 0.23.48 the order of the groups of `aws-lc-rs` depends on a feature of `rustls`.
+        # The lock file does not protect a consumer, so the requirement has to say it.
+        rustls = tomllib.loads((ROOT / "Cargo.toml").read_text())["workspace"]["dependencies"]["rustls"]
+        self.assertGreaterEqual(tuple(map(int, rustls["version"].split("."))), (0, 23, 48))
+        backend = tomllib.loads((ROOT / "librustzcash/zcash_client_backend/Cargo.toml").read_text())
+        self.assertIs(backend["dependencies"]["rustls"]["workspace"], True)
+        self.assertIn("dep:rustls", backend["features"]["tor-custom-provider"])

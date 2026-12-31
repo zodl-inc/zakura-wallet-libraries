@@ -20,6 +20,9 @@ CONFIGS = {
     "zewif": (["-p", "zakura-client-sqlite"], ["zewif", "test-dependencies"]),
     "sync": (["-p", "zakura-client-backend", "-p", "zakura-client-sqlite"], ["orchard", "test-dependencies", "zakura-client-backend/sync"]),
     "tor": (["-p", "zakura-client-backend"], ["tor", "lightwalletd-tonic-tls-webpki-roots", "test-dependencies"]),
+    # The same Tor client with each other choice of the `rustls` provider.
+    "tor-ring": (["-p", "zakura-client-backend"], ["tor-ring", "lightwalletd-tonic-tls-webpki-roots", "test-dependencies"]),
+    "tor-custom-provider": (["-p", "zakura-client-backend"], ["tor-custom-provider", "lightwalletd-tonic-tls-webpki-roots", "test-dependencies"]),
     "orchard": (["-p", "zakura-client-backend", "-p", "zakura-client-sqlite"], ["orchard", "test-dependencies"]),
     "transparent": (["-p", "zakura-client-backend", "-p", "zakura-client-sqlite"], ["orchard", "transparent-inputs", "test-dependencies", "unstable"]),
     "pczt-wallet": (["-p", "zakura-client-backend", "-p", "zakura-client-sqlite"], ["orchard", "transparent-inputs", "test-dependencies", "unstable", "zakura-client-sqlite/pczt-tests"]),

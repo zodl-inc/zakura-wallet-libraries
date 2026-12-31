@@ -25,6 +25,9 @@ and this library adheres to Rust's notion of
 - The default Zakura backend moves to `rusqlite` 0.42 and to `arti-client` 0.49, and needs no
   `[patch.crates-io]` entry. An application that uses `rusqlite` itself moves to 0.42 too,
   because a build can link only one SQLite.
+- The `tor` feature of the Zakura backend's `zakura-client-backend` uses the `aws-lc-rs`
+  provider of `rustls` instead of `ring`. Enable `tor-ring` instead to keep `ring`, or
+  `tor-custom-provider` to install another one. This crate enables none of them.
 - Against `0.1.0-rc9.6`, the `lrz` backend's re-exported crates change for consumers as below.
   Some of these changes are only in the revision above, not yet in the published crates.
   - `client_sqlite` implements `WalletRead` and `WalletWrite` for a `WalletDb` only if its
