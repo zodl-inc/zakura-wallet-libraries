@@ -135,19 +135,12 @@ edition = "2021"
 PY
 
 # A crate that offers both backends as features of its own, like zcash_voting. Its lockfile
-# covers both, so it resolves only with the patch entries of the root manifest.
+# covers both, so it resolves only if both take the same `rusqlite`.
 python3 <<'PY'
 import os
-import tomllib
 from pathlib import Path
 
-repo_root = Path(os.environ["WALLET_LIB_REPO_ROOT"])
-patches = tomllib.loads((repo_root / "Cargo.toml").read_text())["patch"]["crates-io"]
-entries = "".join(
-    f'{crate} = {{ git = "{source["git"]}", rev = "{source["rev"]}" }}\n'
-    for crate, source in patches.items()
-)
-
+wallet_lib = Path(os.environ["WALLET_LIB_REPO_ROOT"]) / "wallet-lib"
 consumer = Path(os.environ["WALLET_LIB_PROBE_ROOT"]) / "both"
 (consumer / "src").mkdir(parents=True)
 (consumer / "Cargo.toml").write_text(
@@ -162,10 +155,8 @@ lrz = ["zakura-wallet-lib/lrz"]
 zakura = ["zakura-wallet-lib/zakura"]
 
 [dependencies]
-zakura-wallet-lib = {{ path = "{repo_root / "wallet-lib"}", default-features = false }}
-
-[patch.crates-io]
-{entries}"""
+zakura-wallet-lib = {{ path = "{wallet_lib}", default-features = false }}
+"""
 )
 (consumer / "src" / "main.rs").write_text(
     'fn main() { println!("{}", zakura_wallet_lib::BACKEND); }\n'
@@ -173,20 +164,27 @@ zakura-wallet-lib = {{ path = "{repo_root / "wallet-lib"}", default-features = f
 PY
 cargo generate-lockfile --manifest-path "$probe_root/both/Cargo.toml"
 
-python3 - "$repo_root/Cargo.toml" "$probe_root/both/Cargo.lock" <<'PY'
+python3 - "$repo_root/wallet-lib/Cargo.toml" "$probe_root/both/Cargo.lock" <<'PY'
 import sys
 import tomllib
 from pathlib import Path
 
-manifest, lockfile = (tomllib.loads(Path(path).read_text()) for path in sys.argv[1:])
+facade, lockfile = (tomllib.loads(Path(path).read_text()) for path in sys.argv[1:])
+registry = "registry+https://github.com/rust-lang/crates.io-index"
+upstream = [
+    dependency["package"]
+    for name, dependency in facade["dependencies"].items()
+    if name.startswith("lrz-")
+]
 problems = []
-for crate, source in manifest["patch"]["crates-io"].items():
-    found = [package.get("source", "") for package in lockfile["package"] if package["name"] == crate]
-    if len(found) != 1 or not found[0].endswith("#" + source["rev"]):
-        problems.append(f"{crate}: expected once, from {source['rev']}, found {found}")
-sqlite = [package["version"] for package in lockfile["package"] if package["name"] == "rusqlite"]
-if len(sqlite) != 1:
-    problems.append(f"rusqlite: expected one version, found {sqlite}")
+for crate in [*upstream, "rusqlite"]:
+    found = [
+        (package["version"], package.get("source"))
+        for package in lockfile["package"]
+        if package["name"] == crate
+    ]
+    if len(found) != 1 or found[0][1] != registry:
+        problems.append(f"{crate}: expected once, from crates.io, found {found}")
 if problems:
     print("a consumer that offers both backends resolved wrongly:", file=sys.stderr)
     for problem in problems:
@@ -381,4 +379,4 @@ cargo +1.97 check --manifest-path "$consumer/Cargo.toml" --locked
 echo "verified: Zakura is the clean default, each explicit backend resolves"
 echo "to exactly one stack, a fresh Rust 1.97 consumer resolves compatible Common packages, and"
 echo "neither no-backend nor both-backends compiles. A crate that offers both backends"
-echo "resolves with the patch entries and builds each"
+echo "resolves without patch entries and builds each"

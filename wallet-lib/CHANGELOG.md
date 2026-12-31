@@ -9,21 +9,19 @@ and this library adheres to Rust's notion of
 
 ### Changed
 
-- The `lrz` backend is built on the librustzcash NU8 release generation: `orchard` 0.17,
-  `zcash_keys` 0.18, `zcash_primitives` 0.32, `zcash_client_backend` 0.26,
-  `zcash_client_sqlite` 0.24 and `pczt` 0.11, required with carets.
-- This repository builds and tests the `lrz` backend with the librustzcash revision `c10877be`
-  and `rusqlite` 0.42, through five `[patch.crates-io]` entries in its root manifest. A crate
-  that offers both backends copies them, also to build only one. "Selecting a backend" in the
-  README of the repository says who else needs them.
-- The default Zakura backend moves to `rusqlite` 0.42 and to `arti-client` 0.49. An application
-  that uses `rusqlite` itself moves to 0.42 too, because a build can link only one SQLite.
+- The `lrz` backend is built on the librustzcash NU8 generation. It requires exactly the
+  pre-releases `zcash_client_backend` 0.27.0-pre.0, `zcash_client_sqlite` 0.25.0-pre.0,
+  `zcash_keys` 0.19.0-pre.0, `zcash_primitives` 0.33.0-pre.0 and `pczt` 0.12.0-pre.0, and
+  `orchard` 0.17 with a caret. librustzcash can still change the migrations of the wallet
+  database before the final releases, so open only throwaway wallets with this backend.
+- Both backends move to `rusqlite` 0.42, and the default Zakura backend to `arti-client` 0.49.
+  An application that uses `rusqlite` itself moves to 0.42 too, because a build can link only
+  one SQLite.
 - The `tor` feature of the Zakura backend's `zakura-client-backend` uses the `aws-lc-rs`
   provider of `rustls` instead of `ring`, also for direct TLS connections to lightwalletd.
   Enable `tor-ring` instead to keep `ring`, or `tor-custom-provider` to install another one.
   This crate enables none of them.
 - Against `0.1.0-rc9.6`, the `lrz` backend's re-exported crates change for consumers as below.
-  Some of these changes are only in the revision above, not yet in the published crates.
   - `client_sqlite` implements `WalletRead` and `WalletWrite` for a `WalletDb` only if its
     network parameters also implement `zcash_protocol::zip315::Parameters`, which gives the
     ZIP 315 address epoch at a height. `init_wallet_db` and
@@ -36,14 +34,14 @@ and this library adheres to Rust's notion of
     and `get_last_generated_address`, which select the address to show by block height.
   - `keys`: the new module `keys::zip273` and new items of `address` and `keys` cover
     post-quantum transparent receivers, for example `address::TransparentReceiver::Zip273`.
-    The published `zcash_keys` 0.18 has them as `keys::transparent::pq` and
+    `zcash_keys` 0.18 has them as `keys::transparent::pq` and
     `address::TransparentReceiver::PqP2sh`.
   - `PoolType::Transparent` holds a `TransparentPool`, which distinguishes legacy from
     post-quantum transparent value, and `PoolType::TRANSPARENT` is removed.
     `client_backend::fees::ChangeValue::transparent` becomes `legacy_transparent` and
     `zip273_pq_transparent`. The transaction output views of `client_sqlite` report a
-    post-quantum output with the new pool code `5`. The published `zcash_client_sqlite` 0.24
-    reports it with `0`.
+    post-quantum output with the new pool code `5`. `zcash_client_sqlite` 0.24.0 reports it
+    with `0`.
   - `client_backend`: `WalletWrite` requires `queue_recovery`, and `scanning::ScanPriority`
     has a new `PriorityRecovery` variant.
   - `client_backend`: the `tor` feature uses the `aws-lc-rs` provider of `rustls` instead of
@@ -92,8 +90,8 @@ and this library adheres to Rust's notion of
   - A Revision 0 unified address, UFVK or UIVK without a Sapling or Orchard item is now
     refused, also when it holds an item of an unknown typecode, which was counted as
     shielded before.
-  - `zip321` moves to 0.11.0, which accepts all-uppercase Bech32 and Bech32m recipient
-    addresses.
+  - `zip321` moves to 0.12.0-pre.0. Since 0.11.0 it accepts all-uppercase Bech32 and Bech32m
+    recipient addresses.
   - `client_backend` wallet APIs that name a transparent receiver (`InputSource`,
     `WalletRead`, `TransparentBalances`, `TransactionsInvolvingAddress`,
     `WalletTransparentOutput`, `TransparentAddressMetadata`, `ProposalError`) take or return
@@ -107,16 +105,14 @@ and this library adheres to Rust's notion of
     example with `WalletWrite::register_pq_spending_key`. Opening a wallet database applies
     the new `pq_external_addresses` and `pq_transparent_coins` migrations, which store the
     receivers and the outputs. `pq_spending_keys`, named above, stores the public keys.
-  - In the revision above, a Revision 2 Unified Full Viewing Key that holds a post-quantum item
-    (typecode `0x04`) now decodes, and `keys` derives its incoming viewing key and addresses.
-    A Revision 0 full or incoming viewing key with such an item is refused, and `client_sqlite`
-    refuses to import an account with a full viewing key that holds one. The published
-    `zcash_address` 0.15 instead decodes these keys and keeps the item as an unknown one. Only
-    in a Revision 2 incoming viewing key does it read the item, as a list of post-quantum
-    receivers.
-  - In the revision above, `keys::UnifiedFullViewingKey::to_unified_incoming_viewing_key`
-    returns a `Result`. It fails for a key with a post-quantum item that the crate cannot
-    interpret.
+  - A Revision 2 Unified Full Viewing Key that holds a post-quantum item (typecode `0x04`)
+    now decodes, and `keys` derives its incoming viewing key and addresses. A Revision 0 full
+    or incoming viewing key with such an item is refused, and `client_sqlite` refuses to
+    import an account with a full viewing key that holds one. `zcash_address` 0.15 instead
+    decodes these keys and keeps the item as an unknown one. Only in a Revision 2 incoming
+    viewing key does it read the item, as a list of post-quantum receivers.
+  - `keys::UnifiedFullViewingKey::to_unified_incoming_viewing_key` returns a `Result`. It
+    fails for a key with a post-quantum item that the crate cannot interpret.
   - Bech32 and Bech32m decoding of addresses, viewing keys and extended keys refuses an
     encoding with nonzero or more than 4 trailing padding bits, which was accepted before.
   - `orchard` 0.17.0 changes its PCZT API: `pczt::Bundle::anchor` is

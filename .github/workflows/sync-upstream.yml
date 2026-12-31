@@ -159,7 +159,7 @@ jobs:
             git fetch origin
             git checkout automation/upstream-sync/${{ matrix.target.name }}
             # resolve conflict markers under librustzcash/
-            # writes the whole root Cargo.toml, `[patch.crates-io]` included
+            # writes the whole root Cargo.toml
             python3 scripts/generate-workspace.py .
             # set ref and vendor_commit in manifests/sources.toml to this release
             ./scripts/verify-zakura-graph.sh

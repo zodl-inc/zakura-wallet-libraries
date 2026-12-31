@@ -10,8 +10,7 @@ set -euo pipefail
 # rather than a regeneration: the vendor branch moves to the new release and is
 # merged into the current branch, letting git reconcile upstream's changes with
 # ours. Only the root Cargo.toml is still generated, all of it: from the upstream
-# workspace manifest and manifests/sources.toml, which also holds the
-# `[patch.crates-io]` entries.
+# workspace manifest and manifests/sources.toml.
 #
 # A conflicting merge is left in place for a person to finish (exit status 2).
 # That is the expected outcome now and then — it is what carrying real changes

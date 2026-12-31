@@ -130,29 +130,6 @@ tor-rtcompat = "0.49"
 # regardless of features. The Tor client relies on that order.
 rustls = { version = "0.23.48", default-features = false, features = ["std"] }
 
-# The `[patch.crates-io]` section at the end of the root manifest: its comment, and the
-# crates that come from one librustzcash revision.
-[patches]
-comment = """
-Only the `lrz` backend of `zakura-wallet-lib` uses these entries. librustzcash `main` moved to
-`rusqlite` 0.42 after its last releases. Its published crates still need `rusqlite` 0.37, and one
-build can link only one SQLite, so the librustzcash crates that the facade names come from one
-revision. Their own librustzcash dependencies follow them to it.
-
-Cargo ignores the entries of a dependency. "Selecting a backend" in README.md says who copies
-them. Remove them once librustzcash releases these crates with `rusqlite` 0.42, and require those
-releases in `wallet-lib/Cargo.toml` instead.
-"""
-git = "https://github.com/zcash/librustzcash"
-rev = "c10877be9917a84733746c315507bb23fe33157e"
-crates = [
-  "pczt",
-  "zcash_client_backend",
-  "zcash_client_sqlite",
-  "zcash_keys",
-  "zcash_primitives",
-]
-
 # Wallet-owned packages must never import the Zakura node or wallet-pir,
 # including optional, development, build and target-specific dependencies.
 [dependency_boundary]
