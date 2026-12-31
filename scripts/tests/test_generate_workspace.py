@@ -115,12 +115,37 @@ simple = "2"
         self.assertIn("plain", errors.getvalue())
 
 
+class PatchTests(unittest.TestCase):
+    PATCHES = """\
+[patches]
+comment = '''
+Why the entries exist.
+
+When to remove them.
+'''
+git = "https://example.com/upstream"
+rev = "abc123"
+crates = ["first", "second"]
+"""
+
+    def test_the_patches_end_the_manifest_with_their_comment(self):
+        manifest = generate(LAYOUT + self.PATCHES, UPSTREAM_MANIFEST + "\n[profile.release]\nlto = true\n")
+        entry = {"git": "https://example.com/upstream", "rev": "abc123"}
+        self.assertEqual(tomllib.loads(manifest)["patch"], {"crates-io": {"first": entry, "second": entry}})
+        self.assertTrue(manifest.endswith(
+            "lto = true\n\n# Why the entries exist.\n#\n# When to remove them.\n[patch.crates-io]\n"
+            'first = { git = "https://example.com/upstream", rev = "abc123" }\n'
+            'second = { git = "https://example.com/upstream", rev = "abc123" }\n'
+        ))
+
+    def test_without_patches_there_is_no_patch_section(self):
+        self.assertNotIn("patch", tomllib.loads(generate(LAYOUT, UPSTREAM_MANIFEST)))
+
+
 class RootManifestTests(unittest.TestCase):
-    def test_the_root_manifest_is_the_generated_one_plus_the_patches(self):
+    def test_the_root_manifest_is_the_generated_one(self):
         generated = generate((ROOT / SOURCES).read_text(), (ROOT / UPSTREAM).read_text())
-        root = (ROOT / "Cargo.toml").read_text()
-        self.assertTrue(root.startswith(generated), "run scripts/generate-workspace.py and restore the patches")
-        self.assertEqual(set(tomllib.loads(root[len(generated):])), {"patch"}, "restore the hand-written patches")
+        self.assertEqual((ROOT / "Cargo.toml").read_text(), generated, "run scripts/generate-workspace.py")
 
     def test_the_tor_client_requires_the_first_rustls_that_prefers_hybrid_key_exchange(self):
         # Before 0.23.48 the order of the groups of `aws-lc-rs` depends on a feature of `rustls`.

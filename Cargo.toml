@@ -250,23 +250,14 @@ unexpected_cfgs = { level = "warn", check-cfg = [
   'cfg(live_network_tests)',
 ] }
 
-# Hand-written, not generated: `scripts/generate-workspace.py` does not write this section, so
-# add it again after a sync.
+# Only the `lrz` backend of `zakura-wallet-lib` uses these entries. librustzcash `main` moved to
+# `rusqlite` 0.42 after its last releases. Its published crates still need `rusqlite` 0.37, and one
+# build can link only one SQLite, so the librustzcash crates that the facade names come from one
+# revision. Their own librustzcash dependencies follow them to it.
 #
-# The `lrz` backend of `zakura-wallet-lib` is built on librustzcash `main`, which moved to
-# `rusqlite` 0.42 after its last releases. Its published crates still need `rusqlite` 0.37, and
-# one build can link only one SQLite, so the librustzcash crates that the facade names come from
-# one revision. Their own librustzcash dependencies follow them to it. No package of the default
-# Zakura backend matches these entries.
-#
-# Cargo ignores the patches of a dependency. A consumer of the `lrz` backend without these
-# entries still builds, with the published crates and `rusqlite` 0.37. One that wants this
-# revision copies the five entries to its own workspace root, and adds one with the same
-# revision for every other librustzcash crate it names itself, such as `zcash_protocol`.
-# Otherwise the build has two copies of that crate.
-#
-# Remove the entries once librustzcash releases these crates with `rusqlite` 0.42, and require
-# those releases in `wallet-lib/Cargo.toml` instead.
+# Cargo ignores the entries of a dependency. "Selecting a backend" in README.md says who copies
+# them. Remove them once librustzcash releases these crates with `rusqlite` 0.42, and require those
+# releases in `wallet-lib/Cargo.toml` instead.
 [patch.crates-io]
 pczt = { git = "https://github.com/zcash/librustzcash", rev = "c10877be9917a84733746c315507bb23fe33157e" }
 zcash_client_backend = { git = "https://github.com/zcash/librustzcash", rev = "c10877be9917a84733746c315507bb23fe33157e" }

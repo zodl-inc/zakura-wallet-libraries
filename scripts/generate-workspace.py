@@ -27,6 +27,9 @@ Four rules are applied to `[workspace.dependencies]`:
 The dependencies in `[additions]`, which upstream does not have, are written after
 these. One that upstream has is refused: it belongs in `[versions]`.
 
+`[patches]` becomes the `[patch.crates-io]` section at the end, with its comment. All
+its crates come from one git revision.
+
 `workspace.package.repository` is rewritten to this repository so published
 crates do not advertise the upstream librustzcash URL, and
 `workspace.package.rust-version` is set to the Zakura release family's MSRV.
@@ -86,6 +89,18 @@ def render_addition(requirement: str | dict[str, object]) -> str:
     if isinstance(requirement, str):
         return json.dumps(requirement)
     return render({key: json.dumps(value) for key, value in requirement.items()})
+
+
+def render_patches(patches: dict[str, object]) -> str:
+    """Write the `[patch.crates-io]` section of `[patches]`, or nothing if there are none."""
+    if not patches:
+        return ""
+    comment = "".join(
+        f"# {line}".rstrip() + "\n" for line in patches["comment"].strip().splitlines()
+    )
+    source = render_addition({"git": patches["git"], "rev": patches["rev"]})
+    entries = "".join(f"{crate} = {source}\n" for crate in patches["crates"])
+    return f"\n{comment}[patch.crates-io]\n{entries}"
 
 
 def main(argv: list[str]) -> int:
@@ -211,6 +226,8 @@ def main(argv: list[str]) -> int:
             for key, requirement in additions.items()
         )
     text = text[:start] + dependencies + text[end:]
+
+    text = text.rstrip("\n") + "\n" + render_patches(manifest.get("patches", {}))
 
     (repo_root / "Cargo.toml").write_text(BANNER + "\n" + text)
     return 0

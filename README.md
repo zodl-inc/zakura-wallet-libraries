@@ -82,8 +82,8 @@ obsolete ZIP 233 feature that Common no longer provides.
 
 The Zakura crates need no `[patch.crates-io]` entry. Package names differ
 from their upstream originals, so consumers declare these crates directly and
-every edge is explicit — the same reasoning `libraries` documents. The entries
-at the end of the root `Cargo.toml` are only for the `lrz` backend of
+every edge is explicit — the same reasoning `libraries` documents. The generated
+entries at the end of the root `Cargo.toml` are only for the `lrz` backend of
 `zakura-wallet-lib`; see [Selecting a backend](#selecting-a-backend).
 
 ## Wallet integration
@@ -213,13 +213,15 @@ Moving to a new release updates that branch and merges it here:
 Because the vendor branch is unmodified upstream, the merge base is a real
 upstream tree and git can tell our changes from theirs. Conflicts happen — that
 is what carrying real changes costs — and the script stops (exit status 2) and
-leaves the merge in place rather than guessing. Finish it, then re-run the
-verification scripts. The scheduled sync job commits that conflicted merge onto
-the automation branch and opens a **draft** pull request instead of failing
-silently.
+leaves the merge in place rather than guessing. Finish it, run
+`scripts/generate-workspace.py`, set `ref` and `vendor_commit` in
+`manifests/sources.toml`, then re-run the verification scripts. The scheduled
+sync job commits that conflicted merge onto the automation branch and opens a
+**draft** pull request instead of failing silently.
 
 The root `Cargo.toml` stays generated, from the upstream workspace manifest the
-vendor branch carries as `librustzcash/upstream-workspace.toml`. That is what
+vendor branch carries as `librustzcash/upstream-workspace.toml` and the rules in
+`manifests/sources.toml`, including the `[patch.crates-io]` section. That is what
 keeps the dependency rewiring out of merge territory: upstream bumps versions
 on the same lines our renames touch, and generating the file means the two
 never meet.
