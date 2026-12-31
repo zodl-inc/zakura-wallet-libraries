@@ -83,4 +83,4 @@ class RootManifestTests(unittest.TestCase):
         generated = generate((ROOT / SOURCES).read_text(), (ROOT / UPSTREAM).read_text())
         root = (ROOT / "Cargo.toml").read_text()
         self.assertTrue(root.startswith(generated), "run scripts/generate-workspace.py and restore the patches")
-        self.assertEqual(set(tomllib.loads(root[len(generated):])) - {"patch"}, set())
+        self.assertEqual(set(tomllib.loads(root[len(generated):])), {"patch"}, "restore the hand-written patches")

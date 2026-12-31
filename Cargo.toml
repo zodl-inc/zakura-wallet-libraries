@@ -256,9 +256,14 @@ unexpected_cfgs = { level = "warn", check-cfg = [
 # one revision. Their own librustzcash dependencies follow them to it. No package of the default
 # Zakura backend matches these entries.
 #
-# Cargo ignores the patches of a dependency, so a consumer of the `lrz` backend repeats these
-# entries in its own workspace root. Remove them once librustzcash releases these crates with
-# `rusqlite` 0.42, and require those releases in `wallet-lib/Cargo.toml` instead.
+# Cargo ignores the patches of a dependency. A consumer of the `lrz` backend without these
+# entries still builds, with the published crates and `rusqlite` 0.37. One that wants this
+# revision copies the five entries to its own workspace root, and adds one with the same
+# revision for every other librustzcash crate it names itself, such as `zcash_protocol`.
+# Otherwise the build has two copies of that crate.
+#
+# Remove the entries once librustzcash releases these crates with `rusqlite` 0.42, and require
+# those releases in `wallet-lib/Cargo.toml` instead.
 [patch.crates-io]
 pczt = { git = "https://github.com/zcash/librustzcash", rev = "c10877be9917a84733746c315507bb23fe33157e" }
 zcash_client_backend = { git = "https://github.com/zcash/librustzcash", rev = "c10877be9917a84733746c315507bb23fe33157e" }

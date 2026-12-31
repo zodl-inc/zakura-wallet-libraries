@@ -80,9 +80,11 @@ vendored crates inherit these through `workspace = true`. The small source
 patches in this repository expose NU7 through the wallet APIs and remove the
 obsolete ZIP 233 feature that Common no longer provides.
 
-There is no `[patch.crates-io]` anywhere in this design. Package names differ
+The Zakura crates need no `[patch.crates-io]` entry. Package names differ
 from their upstream originals, so consumers declare these crates directly and
-every edge is explicit — the same reasoning `libraries` documents.
+every edge is explicit — the same reasoning `libraries` documents. The entries
+at the end of the root `Cargo.toml` are only for the `lrz` backend of
+`zakura-wallet-lib`; see [Selecting a backend](#selecting-a-backend).
 
 ## Wallet integration
 
@@ -132,6 +134,25 @@ is no way to enable a dependency when a feature is *off*, so the upstream
 family needs its own named feature rather than being the implicit
 `not(zakura)` case. Because `zakura` is the default, selecting `lrz` requires
 `default-features = false`. Enabling both, or neither, is a compile error.
+
+The default `zakura` backend needs no `[patch.crates-io]` entry. The `lrz`
+backend builds in two ways:
+
+- Without entries, it uses the librustzcash crates published on crates.io and
+  `rusqlite` 0.37.
+- To use the librustzcash revision that this repository tests, with `rusqlite`
+  0.42, copy the five `[patch.crates-io]` entries at the end of the root
+  `Cargo.toml` to your own workspace root: `pczt`, `zcash_client_backend`,
+  `zcash_client_sqlite`, `zcash_keys` and `zcash_primitives`. Cargo ignores the
+  entries of a dependency. Add an entry with the same revision for every other
+  librustzcash crate that your workspace names itself, or the build has two
+  copies of it, whose types differ. For example, an application with its own
+  network type names `zcash_protocol`, because it implements
+  `zcash_protocol::zip315::Parameters`, which only this revision has.
+
+A build can link only one SQLite, so an application that uses `rusqlite` itself
+needs the version of its backend, which is 0.42 for `zakura`. The entries can go once librustzcash releases
+these crates with `rusqlite` 0.42.
 
 `scripts/verify-wallet-lib-modes.sh` builds it each way and fails if a crate from
 the other family appears, if disabled packages leak into an external

@@ -12,15 +12,21 @@ and this library adheres to Rust's notion of
 - The `lrz` backend is built on the librustzcash NU8 release generation: `orchard` 0.17,
   `zcash_keys` 0.18, `zcash_primitives` 0.32, `zcash_client_backend` 0.26,
   `zcash_client_sqlite` 0.24 and `pczt` 0.11, required with carets.
-- Both backends use `rusqlite` 0.42. The librustzcash releases on crates.io still need
-  `rusqlite` 0.37, so a consumer of the `lrz` backend takes `pczt`, `zcash_client_backend`,
-  `zcash_client_sqlite`, `zcash_keys` and `zcash_primitives` from one librustzcash revision
-  (`c10877be`), with the `[patch.crates-io]` entries of this repository's root manifest in its
-  own workspace root. Remove them once librustzcash releases these crates.
+- This repository builds and tests the `lrz` backend with the librustzcash revision `c10877be`
+  and `rusqlite` 0.42. Without `[patch.crates-io]` entries, a consumer of the `lrz` backend
+  still builds with the librustzcash crates published on crates.io and `rusqlite` 0.37. To use
+  the revision, copy the five entries of this repository's root manifest (`pczt`,
+  `zcash_client_backend`, `zcash_client_sqlite`, `zcash_keys` and `zcash_primitives`) to your
+  own workspace root, and add an entry with the same revision for every other librustzcash
+  crate that your workspace names itself. Otherwise the build has two copies of that crate. For
+  example, an application with its own network type names `zcash_protocol`, because the trait
+  `zcash_protocol::zip315::Parameters` exists only in the revision. Remove the entries once
+  librustzcash releases these crates with `rusqlite` 0.42.
 - The default Zakura backend moves to `rusqlite` 0.42 and to `arti-client` 0.49, and needs no
   `[patch.crates-io]` entry. An application that uses `rusqlite` itself moves to 0.42 too,
   because a build can link only one SQLite.
-- Against `0.1.0-rc9.6`, the `lrz` backend's re-exported crates change for consumers:
+- Against `0.1.0-rc9.6`, the `lrz` backend's re-exported crates change for consumers as below.
+  Some of these changes are only in the revision above, not yet in the published crates.
   - `client_sqlite` implements `WalletRead` and `WalletWrite` for a `WalletDb` only if its
     network parameters also implement `zcash_protocol::zip315::Parameters`, which gives the
     ZIP 315 address epoch at a height. `init_wallet_db` and
@@ -31,14 +37,16 @@ and this library adheres to Rust's notion of
     activation, the default address of a key that can derive an Orchard receiver has no
     Sapling receiver. `client_backend::data_api::WalletRead` requires `get_default_address`
     and `get_last_generated_address`, which select the address to show by block height.
-  - `keys`: the module `keys::transparent::pq` moves to `keys::zip273`, and its items and
-    those of `address` and `keys` are named after ZIP 273, for example
-    `address::TransparentReceiver::Zip273` instead of `PqP2sh`.
+  - `keys`: the new module `keys::zip273` and new items of `address` and `keys` cover
+    post-quantum transparent receivers, for example `address::TransparentReceiver::Zip273`.
+    The published `zcash_keys` 0.18 has them as `keys::transparent::pq` and
+    `address::TransparentReceiver::PqP2sh`.
   - `PoolType::Transparent` holds a `TransparentPool`, which distinguishes legacy from
     post-quantum transparent value, and `PoolType::TRANSPARENT` is removed.
     `client_backend::fees::ChangeValue::transparent` becomes `legacy_transparent` and
     `zip273_pq_transparent`. The transaction output views of `client_sqlite` report a
-    post-quantum output with pool code `5` instead of `0`.
+    post-quantum output with the new pool code `5`. The published `zcash_client_sqlite` 0.24
+    reports it with `0`.
   - `client_backend`: `WalletWrite` requires `queue_recovery`, and `scanning::ScanPriority`
     has a new `PriorityRecovery` variant.
   - `client_backend`: the `tor` feature uses the `aws-lc-rs` provider of `rustls` instead of
