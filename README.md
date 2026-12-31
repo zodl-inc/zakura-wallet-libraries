@@ -159,6 +159,11 @@ workspace names:
 zakura-client-sqlite = { git = "<this repository>", rev = "<commit of zakura-wallet-lib>" }
 ```
 
+To package `zakura-wallet-lib` for crates.io, release `zakura-client-backend`,
+`zakura-client-sqlite` and `zakura-pczt` from the same commit first, or package all
+four in one run. The versions of these crates that are on crates.io use `rusqlite`
+0.37, so the facade alone no longer resolves with them.
+
 `scripts/verify-wallet-lib-modes.sh` builds it each way and fails if a crate from
 the other family appears, if disabled packages leak into an external
 consumer's lockfile or Cargo metadata, or if the mutually-exclusive rules stop
