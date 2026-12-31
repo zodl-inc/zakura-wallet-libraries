@@ -7,6 +7,11 @@ and this library adheres to Rust's notion of
 
 ## [Unreleased]
 
+### Changed
+
+- Migrated to `arti-client 0.49`, `fs-mistrust 0.16` and `tor-rtcompat 0.49`. Arti before 0.44 can fail to build a circuit since the Tor consensus sometimes omits its bandwidth weights, and the later versions fix security issues. `tor::Client::create`, `tor::DormantMode` and `tor::Error::Tor` expose types of these crates, so a caller that names them needs the same versions.
+- `tor::Client::{create, create_with_timeouts}` install the `ring` provider of `rustls` as the process default when the application has not installed one. Arti did this itself before.
+
 ## [0.1.0-rc9.6] - 2026-10-30
 
 ### Added
