@@ -133,6 +133,10 @@ family needs its own named feature rather than being the implicit
 `not(zakura)` case. Because `zakura` is the default, selecting `lrz` requires
 `default-features = false`. Enabling both, or neither, is a compile error.
 
+The rest of this section describes the code in this repository. The versions of
+`zakura-wallet-lib` that are on crates.io use final librustzcash releases and
+`rusqlite` 0.37 with both backends.
+
 The `lrz` backend uses the librustzcash pre-releases `zcash_client_backend`
 0.27.0-pre.0, `zcash_client_sqlite` 0.25.0-pre.0, `zcash_keys` 0.19.0-pre.0,
 `zcash_primitives` 0.33.0-pre.0 and `pczt` 0.12.0-pre.0. It requires exactly these
