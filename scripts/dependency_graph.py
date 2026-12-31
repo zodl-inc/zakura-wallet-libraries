@@ -107,10 +107,10 @@ def main():
         ("recovery-types", "zakura/pir-protocol", ["transparent-inputs"], recovery_forbidden | server_roles, {"zakura-protocol"}),
         ("recovery", "zakura/pir-client", ["recovery"], recovery_forbidden | endpoint_stack | server_roles | native_evaluators, {"zakura-pir-protocol"}),
         ("sqlite-default", "librustzcash/zcash_client_sqlite", [], {"rand_distr"}, set()),
-        ("tor", "librustzcash/zcash_client_backend", ["tor"], {"dynosaur", "dynosaur_derive", "trait-variant", "ring"}, {"arti-client", "rust_decimal", "aws-lc-rs"}),
-        # Each other Tor feature links only the `rustls` provider it names.
-        ("tor-ring", "librustzcash/zcash_client_backend", ["tor-ring"], {"aws-lc-rs"}, {"arti-client", "ring"}),
-        ("tor-custom-provider", "librustzcash/zcash_client_backend", ["tor-custom-provider"], {"aws-lc-rs", "ring"}, {"arti-client", "rustls"}),
+        ("tor", "librustzcash/zcash_client_backend", ["tor", "lightwalletd-tonic-tls-webpki-roots"], {"dynosaur", "dynosaur_derive", "trait-variant", "ring"}, {"arti-client", "rust_decimal", "aws-lc-rs"}),
+        # Each Tor feature links only the `rustls` provider it names, also through `tonic`.
+        ("tor-ring", "librustzcash/zcash_client_backend", ["tor-ring", "lightwalletd-tonic-tls-webpki-roots"], {"aws-lc-rs"}, {"arti-client", "ring"}),
+        ("tor-custom-provider", "librustzcash/zcash_client_backend", ["tor-custom-provider", "lightwalletd-tonic-tls-webpki-roots"], {"aws-lc-rs", "ring"}, {"arti-client", "rustls"}),
         ("wallet", "librustzcash/zcash_client_sqlite", ["orchard", "transparent-inputs"], {"prost-build", "tonic-prost-build", "which", "regex", "regex-automata", "regex-syntax"} | pczt_macros, {"rand_distr"}),
         ("pczt", "librustzcash/pczt", [], pczt_macros, {"serde_with"}),
         ("pir", "zakura/pir-client", ["native"], native_evaluators | server_roles | {"sha1"}, {"reinspiring"}),

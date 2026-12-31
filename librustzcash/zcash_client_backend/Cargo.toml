@@ -251,23 +251,29 @@ sync-decryptor = [
 ## `aws-lc-rs` (see `tor-aws-lc-rs`). An application that links `ring` instead enables
 ## `tor-ring` instead of this feature, and an application that installs its own provider
 ## enables `tor-custom-provider` instead of this feature.
+##
+## Unlike in librustzcash, the feature that selects the provider of the Tor client also
+## selects the one of `tonic`, for direct TLS connections to `lightwalletd`. Otherwise
+## `rustls` panics on such a connection when another dependency links a second provider and
+## the application has installed none.
 tor = ["tor-aws-lc-rs"]
 
 ## Exposes the Tor client of the `tor` feature, with the `ring` provider of `rustls` as the
 ## provider that `tor::Client::create` installs when the application has not installed one.
 ## This provider offers no post-quantum key exchange. If `tor-aws-lc-rs` (which `tor`
 ## enables) is also enabled, `tor::Client::create` installs the `aws-lc-rs` provider instead.
-tor-ring = ["tor-custom-provider", "tokio-rustls?/ring"]
+tor-ring = ["tor-custom-provider", "tokio-rustls?/ring", "tonic?/tls-ring"]
 
 ## Exposes the Tor client of the `tor` feature, with the `aws-lc-rs` provider of `rustls` as
 ## the provider that `tor::Client::create` installs when the application has not installed
 ## one. This provider offers the hybrid post-quantum key exchange `X25519MLKEM768`. If
 ## `tor-ring` is also enabled, `tor::Client::create` installs this provider.
-tor-aws-lc-rs = ["tor-custom-provider", "tokio-rustls?/aws-lc-rs"]
+tor-aws-lc-rs = ["tor-custom-provider", "tokio-rustls?/aws-lc-rs", "tonic?/tls-aws-lc"]
 
 ## Exposes the Tor client of the `tor` feature without a provider of `rustls`. Unless
 ## `tor-ring` or `tor-aws-lc-rs` is also enabled, the application must install a
-## process-level `rustls` `CryptoProvider` before it calls `tor::Client::create`.
+## process-level `rustls` `CryptoProvider` before it calls `tor::Client::create`, and before
+## it opens any other TLS connection.
 tor-custom-provider = [
     "dep:arti-client",
     "arti-client/onion-service-client",

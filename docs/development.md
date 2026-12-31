@@ -26,6 +26,8 @@ python3 scripts/dev.py verify
 | `tor` | Embedded Tor, HTTP deadlines and exchange queries, with TLS lightwalletd; the default `aws-lc-rs` provider of `rustls` |
 | `tor-ring` | As `tor`, with the `ring` provider |
 | `tor-custom-provider` | As `tor`, without a provider: the application installs one |
+| `tor-both` | `tor` and `tor-ring` together |
+| `tor-beside-ring` | As `tor`, while another dependency links the `ring` provider |
 | `zewif` | Wallet interchange import and atomic rollback, with the SQLite test fixtures |
 | `orchard` | Backend + SQLite; `orchard,test-dependencies` |
 | `transparent` | Backend + SQLite; `orchard,transparent-inputs,test-dependencies,unstable` |

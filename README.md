@@ -189,6 +189,13 @@ A provider that the application installed first is always used. Each feature lin
 only the provider it names. If `tor` and `tor-ring` are both enabled, both are
 linked and `create` installs `aws-lc-rs`.
 
+These features also choose the provider of `tonic`, for direct TLS connections to
+lightwalletd that do not go through Tor. Without that, `rustls` panics on such a
+connection when another dependency links a second provider and the application has
+installed none. If `tonic` has both, it takes `ring`. With `tor-custom-provider`
+the application installs its provider before any TLS connection. The features of
+the same names in librustzcash choose only the provider of the Tor client.
+
 ## Working on the fork
 
 `librustzcash/` is ours to change. Edit the files, commit, done — there is no

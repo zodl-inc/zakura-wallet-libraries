@@ -23,6 +23,9 @@ CONFIGS = {
     # The same Tor client with each other choice of the `rustls` provider.
     "tor-ring": (["-p", "zakura-client-backend"], ["tor-ring", "lightwalletd-tonic-tls-webpki-roots", "test-dependencies"]),
     "tor-custom-provider": (["-p", "zakura-client-backend"], ["tor-custom-provider", "lightwalletd-tonic-tls-webpki-roots", "test-dependencies"]),
+    # Both providers at once, from this crate's features or from another dependency.
+    "tor-both": (["-p", "zakura-client-backend"], ["tor", "tor-ring", "lightwalletd-tonic-tls-webpki-roots", "test-dependencies"]),
+    "tor-beside-ring": (["-p", "zakura-client-backend"], ["tor", "rustls/ring", "lightwalletd-tonic-tls-webpki-roots", "test-dependencies"]),
     "orchard": (["-p", "zakura-client-backend", "-p", "zakura-client-sqlite"], ["orchard", "test-dependencies"]),
     "transparent": (["-p", "zakura-client-backend", "-p", "zakura-client-sqlite"], ["orchard", "transparent-inputs", "test-dependencies", "unstable"]),
     "pczt-wallet": (["-p", "zakura-client-backend", "-p", "zakura-client-sqlite"], ["orchard", "transparent-inputs", "test-dependencies", "unstable", "zakura-client-sqlite/pczt-tests"]),
