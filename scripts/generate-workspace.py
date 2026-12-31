@@ -21,7 +21,8 @@ Four rules are applied to `[workspace.dependencies]`:
    requirement, because `libraries` resolves those same crates from crates.io
    and a second local copy would be a distinct type.
 4. a dependency named in `[versions]` keeps its upstream metadata but takes the
-   configured version required by the selected Zakura release family.
+   configured version. An entry is a version, or a table with a `version` and
+   the `features` to add to those of upstream.
 
 `workspace.package.repository` is rewritten to this repository so published
 crates do not advertise the upstream librustzcash URL, and
@@ -66,6 +67,13 @@ def parse_inline_table(value: str) -> dict[str, str]:
 
 def render(fields: dict[str, str]) -> str:
     return "{ " + ", ".join(f"{key} = {value}" for key, value in fields.items()) + " }"
+
+
+def add_features(fields: dict[str, str], features: list[str]) -> None:
+    """Append the features that the dependency does not have yet, in order."""
+    existing = re.findall(r'"([^"]+)"', fields.get("features", "[]"))
+    merged = list(dict.fromkeys(existing + features))
+    fields["features"] = "[" + ", ".join(f'"{feature}"' for feature in merged) + "]"
 
 
 def main(argv: list[str]) -> int:
@@ -147,9 +155,7 @@ def main(argv: list[str]) -> int:
                 if target_field in target:
                     fields[target_field] = f'"{target[target_field]}"'
             if "features" in target:
-                existing = re.findall(r'"([^"]+)"', fields.get("features", "[]"))
-                features = list(dict.fromkeys(existing + target["features"]))
-                fields["features"] = "[" + ", ".join(f'"{feature}"' for feature in features) + "]"
+                add_features(fields, target["features"])
         elif "path" in fields:
             if package in vendored:
                 crate = vendored[package]
@@ -162,7 +168,12 @@ def main(argv: list[str]) -> int:
             return match.group(0)
 
         if key in versions:
-            fields["version"] = f'"{versions[key]}"'
+            target = versions[key]
+            if isinstance(target, str):
+                target = {"version": target}
+            fields["version"] = f'"{target["version"]}"'
+            if "features" in target:
+                add_features(fields, target["features"])
 
         return f"{key} = {render(fields)}"
 
