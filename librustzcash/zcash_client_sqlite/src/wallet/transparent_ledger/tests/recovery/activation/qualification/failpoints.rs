@@ -204,13 +204,15 @@ fn assert_recovery_at_commit(st: &mut State, operation: impl FnOnce(&mut State))
     let copied = Arc::new(Mutex::new(None));
     let during_commit = Arc::clone(&copied);
     let uncommitted_path = path.clone();
-    conn(st).commit_hook(Some(move || {
-        let (_dir, crashed) = crash_copy(&uncommitted_path);
-        *during_commit.lock().unwrap() = Some(full_dump(&crashed));
-        false
-    }));
+    conn_mut(st)
+        .commit_hook(Some(move || {
+            let (_dir, crashed) = crash_copy(&uncommitted_path);
+            *during_commit.lock().unwrap() = Some(full_dump(&crashed));
+            false
+        }))
+        .unwrap();
     operation(st);
-    conn(st).commit_hook(None::<fn() -> bool>);
+    conn_mut(st).commit_hook(None::<fn() -> bool>).unwrap();
     assert_eq!(copied.lock().unwrap().take(), Some(before.clone()));
     let after = full_dump(conn(st));
     assert_ne!(after, before);

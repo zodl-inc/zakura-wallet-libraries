@@ -7,6 +7,22 @@ and this library adheres to Rust's notion of
 
 ## [Unreleased]
 
+### Added
+
+- Features `tor-ring`, `tor-aws-lc-rs` and `tor-custom-provider`, which select the `rustls` provider that `tor::Client::create` installs when the application has not installed one.
+- `tor::Error::MissingCryptoProvider`
+
+### Changed
+
+- The `tor` feature now enables the `tor-aws-lc-rs` feature instead of the `ring` provider of `rustls`. When the application has not installed a provider, `tor::Client::{create, create_with_timeouts}` now install the `aws-lc-rs` provider as the process default, where Arti installed `ring` before, and this crate links `aws-lc-rs` (and its native library `aws-lc-sys`) instead of `ring`. To keep `ring`, enable `tor-ring` instead of `tor`; if both `tor-ring` and `tor-aws-lc-rs` are enabled, `Client::create` installs `aws-lc-rs`. With `tor-custom-provider` alone, `Client::create` installs no provider and returns `Error::MissingCryptoProvider` if the application has not installed one.
+- The `tor`, `tor-ring`, `tor-aws-lc-rs` and `tor-custom-provider` features now require `rustls` 0.23.48 or later, the first release whose `aws-lc-rs` provider offers `X25519MLKEM768` first regardless of features.
+- The `tor-ring` and `tor-aws-lc-rs` features also select the provider that `tonic` uses for direct TLS connections to `lightwalletd` when the application has not installed one: `ring` or `aws-lc-rs`, and `ring` if both are enabled. Without this, `rustls` would panic on such a connection when another dependency links a second provider. The features of the same names in librustzcash select only the provider of the Tor client.
+- With the `tor`, `tor-ring` or `tor-aws-lc-rs` feature, `tonic` now refuses an `https://` address that has no TLS settings of `tonic`, with the error `HttpsUriWithoutTlsSupport`. This affects an application that passes `tonic` a connector which already does TLS, and does not enable `lightwalletd-tonic-tls-webpki-roots`. Give `tonic` an `http://` address and set the `https` address with `Endpoint::origin`, or enable `tor-custom-provider` and install a provider.
+- With the `tor` feature, a `rustls` client of the application other than `tonic`, for example `hyper-rustls`, now panics when another dependency links `ring` and the application has not installed a provider. Before, only `ring` was linked, and `rustls` used it. Install a provider when the application starts, or enable `tor-ring` instead of `tor`.
+- `tor::Client::{http_get, http_post, http_get_json}` now always send exactly one `Host` header, with only the host and port of the request URL. Before, the header also contained a `user:password@` part of the URL, and a `Host` set by the request-construction closure was sent in addition; it is now discarded. The request line is unchanged and still contains the whole URL, with a user name and password if it has them.
+- The Tor client now uses `rustls` for relay connections even when another dependency enables the `native-tls` feature of `arti-client`.
+- Migrated to `arti-client 0.49`, `fs-mistrust 0.16` and `tor-rtcompat 0.49`. Arti before 0.44 can fail to build a circuit since the Tor consensus sometimes omits its bandwidth weights, and the later versions fix security issues. `tor::Client::create`, `tor::DormantMode` and `tor::Error::Tor` expose types of these crates, so a caller that names them needs the same versions.
+
 ## [0.1.0-rc9.6] - 2026-10-30
 
 ### Added

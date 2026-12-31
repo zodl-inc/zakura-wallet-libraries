@@ -1,13 +1,18 @@
 name: Published wallet upgrades
 
 # Builds a probe against each published writer and the current tree, so it runs when
-# wallet schema code or the check changes, nightly to catch everything else, and on request.
+# wallet schema code, a dependency or the check changes, nightly to catch everything else,
+# and on request.
 on:
   pull_request:
     paths:
       - "librustzcash/zcash_client_sqlite/src/wallet/init.rs"
       - "librustzcash/zcash_client_sqlite/src/wallet/init/**"
       - "librustzcash/zcash_client_sqlite/src/wallet/db.rs"
+      # The versions of SQLite and of the migration crates.
+      - "Cargo.lock"
+      - "Cargo.toml"
+      - "manifests/sources.toml"
       - "scripts/check-published-wallet-upgrades.py"
       - "scripts/probes/**"
       - ".github/workflows/published-wallet-upgrades.yml"

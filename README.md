@@ -80,9 +80,9 @@ vendored crates inherit these through `workspace = true`. The small source
 patches in this repository expose NU7 through the wallet APIs and remove the
 obsolete ZIP 233 feature that Common no longer provides.
 
-There is no `[patch.crates-io]` anywhere in this design. Package names differ
-from their upstream originals, so consumers declare these crates directly and
-every edge is explicit — the same reasoning `libraries` documents.
+Taken from crates.io, the Zakura crates need no `[patch.crates-io]` entry. Package
+names differ from their upstream originals, so consumers declare these crates
+directly and every edge is explicit — the same reasoning `libraries` documents.
 
 ## Wallet integration
 
@@ -133,6 +133,41 @@ family needs its own named feature rather than being the implicit
 `not(zakura)` case. Because `zakura` is the default, selecting `lrz` requires
 `default-features = false`. Enabling both, or neither, is a compile error.
 
+The rest of this section describes the code in this repository. The versions of
+`zakura-wallet-lib` that are on crates.io use final librustzcash releases and
+`rusqlite` 0.37 with both backends.
+
+The `lrz` backend uses the librustzcash pre-releases `zcash_client_backend`
+0.27.0-pre.0, `zcash_client_sqlite` 0.25.0-pre.0, `zcash_keys` 0.19.0-pre.0,
+`zcash_primitives` 0.33.0-pre.0 and `pczt` 0.12.0-pre.0. It requires exactly these
+versions, because pre-releases promise no compatibility with each other. An
+application that names another librustzcash crate itself takes the version that they
+use, for example `zcash_protocol` 0.13.0-pre.0 for its own network type. Otherwise
+the build has two copies of that crate, whose types differ. librustzcash can still
+change the migrations of the wallet database before the final releases, so open only
+throwaway wallets with this backend.
+
+One build can link only one SQLite, and both backends use `rusqlite` 0.42. An
+application that uses `rusqlite` itself moves to 0.42 with either backend.
+
+A workspace that takes `zakura-wallet-lib` from Git, with either backend, may need
+patch entries. The facade takes `zakura-client-backend`, `zakura-client-sqlite` and
+`zakura-pczt` by path, so they come from the same commit. If the workspace also names
+a crate of this repository itself, by version, Cargo takes that one from crates.io: a
+second copy, or a build that does not resolve because of two versions of `rusqlite`.
+Add an entry with the commit of the facade for each crate of this repository that the
+workspace names:
+
+```toml
+[patch.crates-io]
+zakura-client-sqlite = { git = "<this repository>", rev = "<commit of zakura-wallet-lib>" }
+```
+
+To package `zakura-wallet-lib` for crates.io, release `zakura-client-backend`,
+`zakura-client-sqlite` and `zakura-pczt` from the same commit first, or package all
+four in one run. The versions of these crates that are on crates.io use `rusqlite`
+0.37, so the facade alone no longer resolves with them.
+
 `scripts/verify-wallet-lib-modes.sh` builds it each way and fails if a crate from
 the other family appears, if disabled packages leak into an external
 consumer's lockfile or Cargo metadata, or if the mutually-exclusive rules stop
@@ -155,6 +190,40 @@ pczt = { version = "0.1.0-rc9", package = "zakura-pczt" }
 The crypto stack comes from crates.io as `zakura-*`; do not also declare the
 upstream crates.
 
+The features of `zakura-client-backend` for its Tor client choose the provider of
+`rustls` that `tor::Client::create` installs if the application has installed none:
+
+| Feature | Provider |
+| --- | --- |
+| `tor` | `aws-lc-rs`, which offers the hybrid post-quantum key exchange `X25519MLKEM768` first. The same as `tor-aws-lc-rs` |
+| `tor-ring` | `ring`, which has no post-quantum key exchange |
+| `tor-custom-provider` | None. The application installs one first, otherwise `create` returns `Error::MissingCryptoProvider` |
+
+A provider that the application installed first is always used. Each feature links
+only the provider it names. If `tor` and `tor-ring` are both enabled, both are
+linked and `create` installs `aws-lc-rs`.
+
+These features also choose the provider of `tonic`, for direct TLS connections to
+lightwalletd that do not go through Tor. Without that, `rustls` panics on such a
+connection when another dependency links a second provider and the application has
+installed none. If `tonic` has both, it takes `ring`. With `tor-custom-provider`
+the application installs its provider before any TLS connection. The features of
+the same names in librustzcash choose only the provider of the Tor client.
+
+This choice has two limits:
+
+- **Applications that do their own TLS.** With `tor` or `tor-ring`, `tonic` refuses
+  an `https://` address that has no TLS settings of `tonic`. This affects an
+  application that passes `tonic` a connector which already does TLS, and does not
+  enable `lightwalletd-tonic-tls-webpki-roots`, which has the same effect. Such an
+  application gives `tonic` an `http://` address and sets the `https` address with
+  `Endpoint::origin`, or it enables `tor-custom-provider` and installs a provider.
+- **Other TLS clients.** The features do not choose the provider of any other
+  `rustls` client of the application, for example `hyper-rustls`. Such a client
+  still panics when a dependency links a second provider and the application has
+  installed none. An application with such a client installs a provider when it
+  starts, or enables `tor-ring` instead of `tor` when its other crates link `ring`.
+
 ## Working on the fork
 
 `librustzcash/` is ours to change. Edit the files, commit, done — there is no
@@ -172,16 +241,17 @@ Moving to a new release updates that branch and merges it here:
 Because the vendor branch is unmodified upstream, the merge base is a real
 upstream tree and git can tell our changes from theirs. Conflicts happen — that
 is what carrying real changes costs — and the script stops (exit status 2) and
-leaves the merge in place rather than guessing. Finish it, then re-run the
-verification scripts. The scheduled sync job commits that conflicted merge onto
-the automation branch and opens a **draft** pull request instead of failing
-silently.
+leaves the merge in place rather than guessing. Finish it, run
+`scripts/generate-workspace.py`, set `ref` and `vendor_commit` in
+`manifests/sources.toml`, then re-run the verification scripts. The scheduled
+sync job commits that conflicted merge onto the automation branch and opens a
+**draft** pull request instead of failing silently.
 
 The root `Cargo.toml` stays generated, from the upstream workspace manifest the
-vendor branch carries as `librustzcash/upstream-workspace.toml`. That is what
-keeps the dependency rewiring out of merge territory: upstream bumps versions
-on the same lines our renames touch, and generating the file means the two
-never meet.
+vendor branch carries as `librustzcash/upstream-workspace.toml` and the rules in
+`manifests/sources.toml`. That is what keeps the dependency rewiring out of merge
+territory: upstream bumps versions on the same lines our renames touch, and
+generating the file means the two never meet.
 
 CI checks provenance rather than regenerating — the vendor commit recorded in
 `manifests/sources.toml` must be an ancestor of `HEAD` — so a change pasted

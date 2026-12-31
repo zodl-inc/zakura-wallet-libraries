@@ -166,9 +166,9 @@ subtle = { version = "2.2.3", default-features = false }
 # - Warning: One of the downstream consumers requires that SQLite be available through
 #   CocoaPods, due to being bound to React Native. We need to ensure that the SQLite
 #   version required for `rusqlite` is a version that is available through CocoaPods.
-rusqlite = { version = "0.37", features = ["bundled"] }
-schemerz = "0.2"
-schemerz-rusqlite = "0.370"
+rusqlite = { version = "0.42", features = ["bundled", "fallible_uint"] }
+schemerz = { version = "0.3" }
+schemerz-rusqlite = { version = "0.420" }
 time = { version = "0.3.22", default-features = false }
 uuid = "1.1"
 
@@ -187,11 +187,11 @@ incrementalmerkletree-testing = "0.3"
 # Tor
 # - `arti-client` depends on `rusqlite`, and a version mismatch there causes a compilation
 #   failure due to incompatible `libsqlite3-sys` versions.
-arti-client = { version = "0.35", default-features = false, features = ["compression", "rustls", "tokio"] }
+arti-client = { version = "0.49", default-features = false, features = ["compression", "rustls", "tokio"] }
 dynosaur = "0.3"
-fs-mistrust = "0.12"
+fs-mistrust = { version = "0.16" }
 tokio = "1"
-tor-rtcompat = "0.35"
+tor-rtcompat = { version = "0.49" }
 tower = "0.5"
 trait-variant = "0.1"
 
@@ -203,6 +203,9 @@ zip32 = { version = "0.2", default-features = false }
 
 # ZeWIF wallet interchange
 zewif = "1.0.0-rc.3"
+
+# Not in the upstream workspace
+rustls = { version = "0.23.48", default-features = false, features = ["std"] }
 
 [workspace.metadata.release]
 consolidate-commits = false
@@ -246,7 +249,3 @@ unexpected_cfgs = { level = "warn", check-cfg = [
   'cfg(zcash_unstable, values("nu7"))',
   'cfg(live_network_tests)',
 ] }
-
-# The `lrz` backend of `zakura-wallet-lib` resolves the librustzcash releases from crates.io:
-# zcash_client_backend 0.26, zcash_client_sqlite 0.24 and pczt 0.11 have released the NU8
-# generation, so no `[patch.crates-io]` entry is needed here or in a consumer's workspace.

@@ -277,12 +277,14 @@ impl Client {
     }
 }
 
-#[cfg(test)]
+// The test creates a Tor runtime, which needs a `rustls` provider.
+#[cfg(all(test, any(feature = "tor-ring", feature = "tor-aws-lc-rs")))]
 mod tests {
     use arti_client::{TorClient, config::TorClientConfigBuilder};
-    use tor_rtcompat::PreferredRuntime;
+    use tor_rtcompat::tokio::TokioRustlsRuntime;
 
     use super::{Client, Error, Exchange, ExchangeData, Exchanges, LocalExchange};
+    use crate::tor::install_fallback_provider;
 
     struct Quote(u64);
 
@@ -307,6 +309,8 @@ mod tests {
 
     #[tokio::test]
     async fn exchange_dispatch_preserves_results_and_errors() {
+        install_fallback_provider();
+
         let directory = tempfile::tempdir().unwrap();
         let config = TorClientConfigBuilder::from_directories(
             directory.path().join("data"),
@@ -316,7 +320,7 @@ mod tests {
         .unwrap();
         // No bootstrap or network is needed to exercise exchange dispatch.
         let client = Client {
-            inner: TorClient::with_runtime(PreferredRuntime::current().unwrap())
+            inner: TorClient::with_runtime(TokioRustlsRuntime::current().unwrap())
                 .config(config)
                 .create_unbootstrapped()
                 .unwrap(),

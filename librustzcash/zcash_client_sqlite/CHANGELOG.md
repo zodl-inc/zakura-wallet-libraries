@@ -7,6 +7,12 @@ and this library adheres to Rust's notion of
 
 ## [Unreleased]
 
+### Changed
+
+- Migrated to `rusqlite 0.42`, `schemerz 0.3` and `schemerz-rusqlite 0.420`. `rusqlite 0.42` bundles SQLite 3.54.1, which has the fix for RUSTSEC-2026-0459. A build can link only one SQLite, and the public API takes and returns `rusqlite` types, so an application that uses `rusqlite` itself moves to 0.42 too. The `fallible_uint` feature of `rusqlite` is enabled.
+- `WalletDb::transactionally_with_extension` installs the authorizer of the extension handle before the transaction starts, and returns the error if SQLite refuses it. As before, it restricts only the statements that run through `ExtensionTransaction`.
+- `WalletDb::transactionally_with_extension` replaces a SQLite authorizer that the application installed on the connection, and does not restore it, also when no extension statement runs. Before, only an extension statement replaced it.
+
 ## [0.1.0-rc9.6] - 2026-10-30
 
 ### Added

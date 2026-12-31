@@ -2840,8 +2840,8 @@ fn a_rejection_after_position_reassignment_does_not_charge_the_replacement() {
     let reassigned = Arc::new(AtomicBool::new(false));
     let observed = Arc::clone(&reassigned);
     let mut begins = 0;
-    st.wallet()
-        .conn()
+    st.wallet_mut()
+        .conn_mut()
         .authorizer(Some(move |ctx: AuthContext<'_>| {
             if matches!(
                 ctx.action,
@@ -2863,11 +2863,13 @@ fn a_rejection_after_position_reassignment_does_not_charge_the_replacement() {
                 }
             }
             Authorization::Allow
-        }));
+        }))
+        .unwrap();
     let result = apply_record(st.wallet_mut().db_mut(), request, &corrupt).unwrap();
-    st.wallet()
-        .conn()
-        .authorizer(None::<fn(AuthContext<'_>) -> Authorization>);
+    st.wallet_mut()
+        .conn_mut()
+        .authorizer(None::<fn(AuthContext<'_>) -> Authorization>)
+        .unwrap();
     assert_eq!(result, EnhancePirStoreResult::Rejected);
     assert!(reassigned.load(Ordering::SeqCst));
 

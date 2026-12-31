@@ -21,7 +21,7 @@ use zcash_protocol::{
     value::{MAX_MONEY, Zatoshis},
 };
 
-use super::{State, conn, wallet_state};
+use super::{State, conn, conn_mut, wallet_state};
 use crate::{
     AccountUuid,
     error::SqliteClientError,

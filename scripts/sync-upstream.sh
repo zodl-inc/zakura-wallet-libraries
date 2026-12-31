@@ -9,7 +9,8 @@ set -euo pipefail
 # The vendored crates are edited directly here, so a release arrives as a merge
 # rather than a regeneration: the vendor branch moves to the new release and is
 # merged into the current branch, letting git reconcile upstream's changes with
-# ours. Only the root Cargo.toml is still generated.
+# ours. Only the root Cargo.toml is still generated, all of it: from the upstream
+# workspace manifest and manifests/sources.toml.
 #
 # A conflicting merge is left in place for a person to finish (exit status 2).
 # That is the expected outcome now and then — it is what carrying real changes
@@ -65,6 +66,7 @@ if ! git -C "$repo_root" merge --no-edit -X "subtree=$vendored_directory" \
   echo >&2
   echo "upstream merge conflicts; resolve them, then run:" >&2
   echo "  python3 scripts/generate-workspace.py \"$repo_root\"" >&2
+  echo "  # set ref to $ref and vendor_commit to $vendor_commit in manifests/sources.toml" >&2
   echo "  ./scripts/verify-zakura-graph.sh" >&2
   echo "  ./scripts/verify-wallet-lib-modes.sh" >&2
   # Distinct from other failures so CI can open a draft pull request.

@@ -9,12 +9,47 @@ and this library adheres to Rust's notion of
 
 ### Changed
 
-- The `lrz` backend is built on the librustzcash NU8 release generation: `orchard` 0.17,
-  `zcash_keys` 0.18 and `zcash_primitives` 0.32, required with carets on the released
-  versions. `zcash_client_backend` 0.26, `zcash_client_sqlite` 0.24 and `pczt` 0.11 now
-  resolve from crates.io as well, so a consumer of the `lrz` backend needs no
-  `[patch.crates-io]` entries. The Zakura backend is unchanged.
-- Against `0.1.0-rc9.6`, the `lrz` backend's re-exported crates change for consumers:
+- The `lrz` backend is built on the librustzcash NU8 generation. It requires exactly the
+  pre-releases `zcash_client_backend` 0.27.0-pre.0, `zcash_client_sqlite` 0.25.0-pre.0,
+  `zcash_keys` 0.19.0-pre.0, `zcash_primitives` 0.33.0-pre.0 and `pczt` 0.12.0-pre.0, and
+  `orchard` 0.17 with a caret. librustzcash can still change the migrations of the wallet
+  database before the final releases, so open only throwaway wallets with this backend.
+- Both backends move to `rusqlite` 0.42, and the default Zakura backend to `arti-client` 0.49.
+  An application that uses `rusqlite` itself moves to 0.42 too, because a build can link only
+  one SQLite.
+- The `tor` feature of the Zakura backend's `zakura-client-backend` uses the `aws-lc-rs`
+  provider of `rustls` instead of `ring`, also for direct TLS connections to lightwalletd.
+  Enable `tor-ring` instead to keep `ring`, or `tor-custom-provider` to install another one.
+  This crate enables none of them.
+- Against `0.1.0-rc9.6`, the `lrz` backend's re-exported crates change for consumers as below.
+  - `client_sqlite` implements `WalletRead` and `WalletWrite` for a `WalletDb` only if its
+    network parameters also implement `zcash_protocol::zip315::Parameters`, which gives the
+    ZIP 315 address epoch at a height. `init_wallet_db` and
+    `WalletMigrator::init_or_migrate` have the same bound. The networks of `zcash_protocol`
+    implement it; an application with its own network type implements it too.
+  - `keys`: `UnifiedAddressRequest::AllAvailableKeys` and
+    `UnifiedIncomingViewingKey::to_receiver_requirements` take that epoch. Since NU8
+    activation, the default address of a key that can derive an Orchard receiver has no
+    Sapling receiver. `client_backend::data_api::WalletRead` requires `get_default_address`
+    and `get_last_generated_address`, which select the address to show by block height.
+  - `keys`: the new module `keys::zip273` and new items of `address` and `keys` cover
+    post-quantum transparent receivers, for example `address::TransparentReceiver::Zip273`.
+    `zcash_keys` 0.18 has them as `keys::transparent::pq` and
+    `address::TransparentReceiver::PqP2sh`.
+  - `PoolType::Transparent` holds a `TransparentPool`, which distinguishes legacy from
+    post-quantum transparent value, and `PoolType::TRANSPARENT` is removed.
+    `client_backend::fees::ChangeValue::transparent` becomes `legacy_transparent` and
+    `zip273_pq_transparent`. The transaction output views of `client_sqlite` report a
+    post-quantum output with the new pool code `5`. `zcash_client_sqlite` 0.24.0 reports it
+    with `0`.
+  - `client_backend`: `WalletWrite` requires `queue_recovery`, and `scanning::ScanPriority`
+    has a new `PriorityRecovery` variant.
+  - `client_backend`: the `tor` feature uses the `aws-lc-rs` provider of `rustls` instead of
+    `ring`. Enable `tor-ring` instead to keep `ring`, or `tor-custom-provider` to install
+    another one.
+  - `client_sqlite`: opening a wallet database applies new migrations, which cannot be
+    undone. One of them, `expose_default_addresses`, records missing default addresses of
+    accounts whose viewing key gained an item.
   - `client_backend`: `propose_transfer`, `propose_standard_transfer_to_address`,
     `propose_send_max_transfer`, `propose_shielding`, `propose_shielding_coinbase` and
     `shield_transparent_funds` take a `max_transaction_size: MaxTransactionSize` argument,
@@ -55,8 +90,8 @@ and this library adheres to Rust's notion of
   - A Revision 0 unified address, UFVK or UIVK without a Sapling or Orchard item is now
     refused, also when it holds an item of an unknown typecode, which was counted as
     shielded before.
-  - `zip321` moves to 0.11.0, which accepts all-uppercase Bech32 and Bech32m recipient
-    addresses.
+  - `zip321` moves to 0.12.0-pre.0. Since 0.11.0 it accepts all-uppercase Bech32 and Bech32m
+    recipient addresses.
   - `client_backend` wallet APIs that name a transparent receiver (`InputSource`,
     `WalletRead`, `TransparentBalances`, `TransactionsInvolvingAddress`,
     `WalletTransparentOutput`, `TransparentAddressMetadata`, `ProposalError`) take or return
@@ -65,11 +100,19 @@ and this library adheres to Rust's notion of
     recipient_address}` panic for a post-quantum coin; use `coin` and `recipient`.
   - `client_sqlite` stores an output that pays one of the wallet's post-quantum P2SH
     receivers, where `put_received_transparent_utxo` refused it before, and counts it in
-    the unshielded balances. It does not select such an output for spending. Opening a
-    wallet database applies the new `pq_transparent_coins` migration.
-  - Decoding a Unified Full Viewing Key of any revision, or a Revision 0 Unified Incoming
-    Viewing Key, that holds an item of typecode `0x04` now succeeds and keeps the item as
-    unknown; it was refused before.
+    the unshielded balances. It selects such an output only for a version 7 transaction, for
+    an account with a spending key, once the public key of the receiver is registered, for
+    example with `WalletWrite::register_pq_spending_key`. Opening a wallet database applies
+    the new `pq_external_addresses` and `pq_transparent_coins` migrations, which store the
+    receivers and the outputs. `pq_spending_keys`, named above, stores the public keys.
+  - A Revision 2 Unified Full Viewing Key that holds a post-quantum item (typecode `0x04`)
+    now decodes, and `keys` derives its incoming viewing key and addresses. A Revision 0 full
+    or incoming viewing key with such an item is refused, and `client_sqlite` refuses to
+    import an account with a full viewing key that holds one. `zcash_address` 0.15 instead
+    decodes these keys and keeps the item as an unknown one. Only in a Revision 2 incoming
+    viewing key does it read the item, as a list of post-quantum receivers.
+  - `keys::UnifiedFullViewingKey::to_unified_incoming_viewing_key` returns a `Result`. It
+    fails for a key with a post-quantum item that the crate cannot interpret.
   - Bech32 and Bech32m decoding of addresses, viewing keys and extended keys refuses an
     encoding with nonzero or more than 4 trailing padding bits, which was accepted before.
   - `orchard` 0.17.0 changes its PCZT API: `pczt::Bundle::anchor` is
