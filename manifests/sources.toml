@@ -110,6 +110,13 @@ rand_distr = "0.6"
 bip32 = "0.6"
 secp256k1 = "0.33"
 zcash_script = "0.6"
+# SQLite. `rusqlite` 0.42 bundles SQLite 3.54.1, which has the fix for
+# RUSTSEC-2026-0459. It is the newest version that `tor-dirmgr` 0.49, a dependency
+# of `arti-client`, accepts, and the one of the `lrz` backend: a build can link only
+# one SQLite. Without `fallible_uint` it cannot bind or read `u64` and `usize`.
+rusqlite = { version = "0.42", features = ["fallible_uint"] }
+schemerz = "0.3"
+schemerz-rusqlite = "0.420"
 # Tor. Arti before 0.44 can fail to build a circuit since the Tor consensus omits
 # its bandwidth weights, and Arti before 0.49 has known security issues.
 arti-client = "0.49"

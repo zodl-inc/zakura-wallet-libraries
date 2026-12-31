@@ -87,6 +87,10 @@ fn conn(st: &State) -> &Connection {
     &st.wallet().db().conn
 }
 
+fn conn_mut(st: &mut State) -> &mut Connection {
+    st.wallet_mut().conn_mut()
+}
+
 fn output_origins(conn: &Connection, outpoint: &OutPoint) -> Vec<i64> {
     conn.prepare(
         "SELECT oo.origin
@@ -875,7 +879,7 @@ mod handles {
 
     #[test]
     fn transaction_data_requests_use_one_policy_snapshot() {
-        let st = TestBuilder::new()
+        let mut st = TestBuilder::new()
             .with_data_store_factory(TestDbFactory::file_backed())
             .with_block_cache(BlockCache::new())
             .with_account_from_sapling_activation(BlockHash([0; 32]))
@@ -900,8 +904,8 @@ mod handles {
         let transition_error = Arc::new(Mutex::new(None));
         let callback_started = Arc::clone(&transition_started);
         let callback_error = Arc::clone(&transition_error);
-        st.wallet()
-            .conn()
+        st.wallet_mut()
+            .conn_mut()
             .authorizer(Some(move |ctx: rusqlite::hooks::AuthContext<'_>| {
                 if matches!(
                     ctx.action,
@@ -919,7 +923,8 @@ mod handles {
                     }
                 }
                 Authorization::Allow
-            }));
+            }))
+            .unwrap();
 
         let requests = st.wallet().transaction_data_requests().unwrap();
         assert!(transition_started.load(Ordering::SeqCst));

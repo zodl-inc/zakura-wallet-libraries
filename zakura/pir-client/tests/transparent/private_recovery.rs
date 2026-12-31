@@ -2953,12 +2953,18 @@ fn acknowledgment_does_not_add_a_wallet_commit_after_the_facts_are_durable() {
     let commits = batch.commits().len();
     let wallet_commits = std::sync::Arc::new(std::sync::atomic::AtomicUsize::new(0));
     let seen = wallet_commits.clone();
-    f.st.wallet().conn().commit_hook(Some(move || {
-        seen.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
-        false
-    }));
+    f.st.wallet_mut()
+        .conn_mut()
+        .commit_hook(Some(move || {
+            seen.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+            false
+        }))
+        .unwrap();
     let applied = f.settle(batch, Trust::Trusted).unwrap();
-    f.st.wallet().conn().commit_hook(None::<fn() -> bool>);
+    f.st.wallet_mut()
+        .conn_mut()
+        .commit_hook(None::<fn() -> bool>)
+        .unwrap();
     assert_eq!(applied.stats.applied, commits);
     assert_eq!(
         wallet_commits.load(std::sync::atomic::Ordering::SeqCst),
@@ -3030,13 +3036,19 @@ fn apply_and_acknowledge_keeps_the_committed_prefix_and_replays_idempotently() {
     let commits_seen = std::sync::Arc::new(std::sync::atomic::AtomicUsize::new(0));
     {
         let seen = commits_seen.clone();
-        f.st.wallet().conn().commit_hook(Some(move || {
-            // Roll back the second commit's transaction.
-            seen.fetch_add(1, std::sync::atomic::Ordering::SeqCst) == 1
-        }));
+        f.st.wallet_mut()
+            .conn_mut()
+            .commit_hook(Some(move || {
+                // Roll back the second commit's transaction.
+                seen.fetch_add(1, std::sync::atomic::Ordering::SeqCst) == 1
+            }))
+            .unwrap();
     }
     let failure = f.settle(batch, Trust::Trusted).unwrap_err();
-    f.st.wallet().conn().commit_hook(None::<fn() -> bool>);
+    f.st.wallet_mut()
+        .conn_mut()
+        .commit_hook(None::<fn() -> bool>)
+        .unwrap();
     assert!(
         matches!(failure.error, ApplyError::Wallet(_)),
         "{:?}",

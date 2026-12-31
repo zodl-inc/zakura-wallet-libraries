@@ -166,9 +166,9 @@ subtle = { version = "2.2.3", default-features = false }
 # - Warning: One of the downstream consumers requires that SQLite be available through
 #   CocoaPods, due to being bound to React Native. We need to ensure that the SQLite
 #   version required for `rusqlite` is a version that is available through CocoaPods.
-rusqlite = { version = "0.37", features = ["bundled"] }
-schemerz = "0.2"
-schemerz-rusqlite = "0.370"
+rusqlite = { version = "0.42", features = ["bundled", "fallible_uint"] }
+schemerz = { version = "0.3" }
+schemerz-rusqlite = { version = "0.420" }
 time = { version = "0.3.22", default-features = false }
 uuid = "1.1"
 
@@ -247,6 +247,21 @@ unexpected_cfgs = { level = "warn", check-cfg = [
   'cfg(live_network_tests)',
 ] }
 
-# The `lrz` backend of `zakura-wallet-lib` resolves the librustzcash releases from crates.io:
-# zcash_client_backend 0.26, zcash_client_sqlite 0.24 and pczt 0.11 have released the NU8
-# generation, so no `[patch.crates-io]` entry is needed here or in a consumer's workspace.
+# Hand-written, not generated: `scripts/generate-workspace.py` does not write this section, so
+# add it again after a sync.
+#
+# The `lrz` backend of `zakura-wallet-lib` is built on librustzcash `main`, which moved to
+# `rusqlite` 0.42 after its last releases. Its published crates still need `rusqlite` 0.37, and
+# one build can link only one SQLite, so the librustzcash crates that the facade names come from
+# one revision. Their own librustzcash dependencies follow them to it. No package of the default
+# Zakura backend matches these entries.
+#
+# Cargo ignores the patches of a dependency, so a consumer of the `lrz` backend repeats these
+# entries in its own workspace root. Remove them once librustzcash releases these crates with
+# `rusqlite` 0.42, and require those releases in `wallet-lib/Cargo.toml` instead.
+[patch.crates-io]
+pczt = { git = "https://github.com/zcash/librustzcash", rev = "c10877be9917a84733746c315507bb23fe33157e" }
+zcash_client_backend = { git = "https://github.com/zcash/librustzcash", rev = "c10877be9917a84733746c315507bb23fe33157e" }
+zcash_client_sqlite = { git = "https://github.com/zcash/librustzcash", rev = "c10877be9917a84733746c315507bb23fe33157e" }
+zcash_keys = { git = "https://github.com/zcash/librustzcash", rev = "c10877be9917a84733746c315507bb23fe33157e" }
+zcash_primitives = { git = "https://github.com/zcash/librustzcash", rev = "c10877be9917a84733746c315507bb23fe33157e" }

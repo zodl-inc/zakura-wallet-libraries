@@ -211,16 +211,20 @@ fn history_summaries_never_authorize_raw_payload_reads() {
     let (mut st, accounts) = public_wallet(0);
     let tx = funding(0xc3, external_of(&st, accounts[0]), 50_000);
     store(&mut st, &tx);
-    conn(&st).authorizer(Some(|ctx: AuthContext<'_>| match ctx.action {
-        AuthAction::Read {
-            table_name: "transactions",
-            column_name: "raw",
-        } => Authorization::Deny,
-        _ => Authorization::Allow,
-    }));
+    conn_mut(&mut st)
+        .authorizer(Some(|ctx: AuthContext<'_>| match ctx.action {
+            AuthAction::Read {
+                table_name: "transactions",
+                column_name: "raw",
+            } => Authorization::Deny,
+            _ => Authorization::Allow,
+        }))
+        .unwrap();
     assert_eq!(summaries(&st, accounts[0]).len(), 1);
     assert!(conn(&st).prepare("SELECT * FROM v_transactions").is_err());
-    conn(&st).authorizer(None::<fn(AuthContext<'_>) -> Authorization>);
+    conn_mut(&mut st)
+        .authorizer(None::<fn(AuthContext<'_>) -> Authorization>)
+        .unwrap();
 }
 
 #[test]

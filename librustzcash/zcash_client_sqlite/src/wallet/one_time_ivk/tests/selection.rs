@@ -363,17 +363,19 @@ fn funding_without_one_time_state_stops_at_the_covering_note() {
     st.scan_cached_blocks(first, values.count() + 12);
 
     // SQLite VM steps spent selecting funding, which walking the uncovered notes would add to.
-    let steps = |st: &State| {
-        let conn = st.wallet().conn();
+    let steps = |st: &mut State| {
         let count = Arc::new(AtomicUsize::new(0));
         let counter = count.clone();
-        conn.progress_handler(
-            1,
-            Some(move || {
-                counter.fetch_add(1, Ordering::Relaxed);
-                false
-            }),
-        );
+        st.wallet_mut()
+            .conn_mut()
+            .progress_handler(
+                1,
+                Some(move || {
+                    counter.fetch_add(1, Ordering::Relaxed);
+                    false
+                }),
+            )
+            .unwrap();
         let (funding, _) = st
             .wallet()
             .db()
@@ -389,19 +391,22 @@ fn funding_without_one_time_state_stops_at_the_covering_note() {
             )
             .unwrap()
             .into_parts();
-        conn.progress_handler(0, None::<fn() -> bool>);
+        st.wallet_mut()
+            .conn_mut()
+            .progress_handler(0, None::<fn() -> bool>)
+            .unwrap();
         assert_eq!(funding.ironwood().len(), 1);
         count.load(Ordering::Relaxed)
     };
-    let without_state = steps(&st);
+    let without_state = steps(&mut st);
     reserve_key(st.wallet_mut().db_mut(), other, Purpose::Refund, tip + 1);
-    let other_state = steps(&st);
+    let other_state = steps(&mut st);
     assert!(
         other_state < without_state + 20,
         "{without_state} steps without one-time keys, {other_state} with another account's"
     );
     reserve_key(st.wallet_mut().db_mut(), account, Purpose::Refund, tip + 1);
-    let with_state = steps(&st);
+    let with_state = steps(&mut st);
     assert!(
         with_state >= without_state + 20,
         "{without_state} steps without one-time state, {with_state} with it"

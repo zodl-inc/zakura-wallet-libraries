@@ -180,7 +180,7 @@ fn wallet_owned_transactions_publish_holds_only_after_commit() {
         c.coverage = full_coverage(&ws);
         let tip = st.wallet().chain_height().unwrap().unwrap();
         if fail_commit {
-            conn(&st).commit_hook(Some(|| true));
+            conn_mut(&mut st).commit_hook(Some(|| true)).unwrap();
         }
         let result: Result<(), SqliteClientError> =
             st.wallet_mut().db_mut().transactionally(|db| {
@@ -200,7 +200,7 @@ fn wallet_owned_transactions_publish_holds_only_after_commit() {
                     ))
                 }
             });
-        conn(&st).commit_hook(None::<fn() -> bool>);
+        conn_mut(&mut st).commit_hook(None::<fn() -> bool>).unwrap();
         if fail_commit {
             assert!(matches!(result, Err(SqliteClientError::DbError(_))));
         } else {

@@ -6595,23 +6595,24 @@ mod tests {
              SELECT id_tx, id_tx FROM transactions;",
         )
         .unwrap();
+        let count = Arc::new(AtomicU64::new(0));
+        let counter = count.clone();
+        conn.progress_handler(
+            100,
+            Some(move || {
+                counter.fetch_add(1, Ordering::Relaxed);
+                false
+            }),
+        )
+        .unwrap();
         let tx = conn.transaction().unwrap();
         let steps = |checkpoint_candidates| {
-            let count = Arc::new(AtomicU64::new(0));
-            let counter = count.clone();
-            tx.progress_handler(
-                100,
-                Some(move || {
-                    counter.fetch_add(1, Ordering::Relaxed);
-                    false
-                }),
-            );
+            count.store(0, Ordering::Relaxed);
             assert_eq!(
                 select_truncation_height(&tx, BlockHeight::from_u32(99_995), checkpoint_candidates)
                     .unwrap(),
                 BlockHeight::from_u32(99_995),
             );
-            tx.progress_handler(100, None::<fn() -> bool>);
             count.load(Ordering::Relaxed)
         };
         let blocks_only = steps(false);
